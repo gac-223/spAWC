@@ -7,7 +7,7 @@ Replace
   BOSDYN_CLIENT_USERNAME=username_in_battery_cavity
   BOSDYN_CLIENT_PASSWORD=password_in_battery_cavity
 
-Create a virtual environment: python3 -m vent .venv
+Create a virtual environment: python3 -m venv .venv
 
 Start virtual environment: source .venv/bin/activate
 
