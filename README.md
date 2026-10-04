@@ -1,4 +1,4 @@
-Boston Dynamics SPOT Automated Waste Cleaning
+Boston Dynamics SPOT Automated Waste Collection
 
 Requirements: Python3
 
