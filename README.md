@@ -64,3 +64,6 @@ Default Spot IP Address: 192.168.80.3
 
 14. Run hello_spot.py
     command: python3 hello_spot.py 192.168.80.3
+
+15. After program execution is finished, deactivate the virtual environment
+    command: deactivate
