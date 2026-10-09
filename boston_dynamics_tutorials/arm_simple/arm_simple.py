@@ -22,6 +22,9 @@ from bosdyn.client.robot_command import (RobotCommandBuilder, RobotCommandClient
                                          block_until_arm_arrives, blocking_stand)
 from bosdyn.client.robot_state import RobotStateClient
 
+from dotenv import load_dotenv
+load_dotenv()
+
 
 def hello_arm(config):
     """A simple example of using the Boston Dynamics API to command Spot's arm."""

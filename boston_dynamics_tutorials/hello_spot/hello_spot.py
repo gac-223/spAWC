@@ -24,6 +24,9 @@ from bosdyn.client.robot_command import RobotCommandBuilder, RobotCommandClient,
 from bosdyn.client.robot_state import RobotStateClient
 from bosdyn.util import seconds_to_duration
 
+from dotenv import load_dotenv
+load_dotenv()
+
 
 def hello_spot(config):
     """A simple example of using the Boston Dynamics API to command a Spot robot."""

@@ -25,6 +25,9 @@ from bosdyn.client.manipulation_api_client import ManipulationApiClient
 from bosdyn.client.robot_command import RobotCommandClient, blocking_stand
 from bosdyn.client.robot_state import RobotStateClient
 
+from dotenv import load_dotenv
+load_dotenv()
+
 g_image_click = None
 g_image_display = None
 

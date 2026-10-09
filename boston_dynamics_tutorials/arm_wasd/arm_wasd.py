@@ -30,6 +30,9 @@ from bosdyn.client.robot_state import RobotStateClient
 from bosdyn.client.time_sync import TimeSyncError
 from bosdyn.util import duration_str, format_metric, secs_to_hms
 
+from dotenv import load_dotenv
+load_dotenv()
+
 LOGGER = logging.getLogger()
 
 VELOCITY_CMD_DURATION = 0.5  # seconds

@@ -35,6 +35,9 @@ from bosdyn.client.robot_id import RobotIdClient, version_tuple
 from bosdyn.client.robot_state import RobotStateClient
 from bosdyn.client.world_object import WorldObjectClient
 
+from dotenv import load_dotenv
+load_dotenv()
+
 #pylint: disable=no-member
 LOGGER = logging.getLogger()
 
