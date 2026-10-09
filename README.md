@@ -1,8 +1,9 @@
 Boston Dynamics SPOT Automated Waste Collection
 
 Requirements: Python3
+Default Spot IP Address: 192.168.80.3
 
-Getting Started - (Only Do This Once)
+# Getting Started - (Only Do This Once)
 
 1. Within the root of the project (first folder), create a file titled .env
 2. Use .env.example as a template for creating your .env file
@@ -25,7 +26,7 @@ Getting Started - (Only Do This Once)
     command: deactivate
 
 
-Running Programs From Boston Dynamics Tutorials
+# Running Programs From Boston Dynamics Tutorials
 
 1. Power on spot and connect to wifi
 2.  Start the virtual environment (must be in root of project).
@@ -63,5 +64,3 @@ Running Programs From Boston Dynamics Tutorials
 
 14. Run hello_spot.py
     command: python3 hello_spot.py 192.168.80.3
-
-Default Spot IP Address = 192.168.80.3
