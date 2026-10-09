@@ -109,7 +109,7 @@ Follow these steps once to configure your environment and dependencies.
 
    ```bash
 
-   source .venv/bin/activate
+   source .venv-test/bin/activate
 
    ```
 
