@@ -13,11 +13,13 @@ import os
 import signal
 import sys
 import time
+from dotenv import load_dotenv
 
 import bosdyn.client.util
 from bosdyn.client.estop import EstopClient, EstopEndpoint, EstopKeepAlive
 from bosdyn.client.robot_state import RobotStateClient
 
+load_dotenv()
 
 class EstopNoGui():
     """Provides a software estop without a GUI.
