@@ -4,11 +4,12 @@
 
 ## System Requirements & Configuration
 
+
 - **Python Version:** Python 3
 
 - **Default Spot IP Address:** `192.168.80.3`
 
-
+- **WiFi Password:** nihx7bsaavd3
 
 ---
 
