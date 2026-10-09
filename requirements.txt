@@ -4,3 +4,7 @@ python-dotenv
 qtpy
 PyQt6
 windows-curses ; sys_platform == 'win32'
+numpy
+opencv-python
+
+
