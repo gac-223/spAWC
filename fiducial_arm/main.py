@@ -153,12 +153,6 @@ def main():
             time.sleep(5)
 
 
-        self._robot.logger.info('Moving gripper to position.')
-
-        time.sleep(2)
-
-            time.sleep(5)
-
 
                 
 
