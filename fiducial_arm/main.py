@@ -144,6 +144,22 @@ def main():
 
             time.sleep(5)
 
+            gripper_command = RobotCommandBuilder.claw_gripper_open_fraction_command(1.0)
+
+            command = RobotCommandBuilder.build_synchro_command(gripper_command)
+
+            cmd_id = robot_command_client.robot_command(command)
+
+            time.sleep(5)
+
+
+        self._robot.logger.info('Moving gripper to position.')
+
+        time.sleep(2)
+
+            time.sleep(5)
+
+
                 
 
         except Exception as err:
