@@ -11,7 +11,7 @@ class GraspPoint():
 
         self._manipulation_api_client = manipulation_api_client
 
-    def pick_object(self, coordinates):
+    def pick_object(self, coordinates, duration=10):
         grasp = manipulation_api_pb2.PickObject(frame_name=VISION_FRAME_NAME, object_rt_frame=coordinates)
 
         grasp.grasp_params.grasp_params_frame_name = VISION_FRAME_NAME
@@ -42,8 +42,16 @@ class GraspPoint():
         cmd_response = self._manipulation_api_client.manipulation_api_command(
             manipulation_api_request=grasp_request)
 
+        start_time = time.time()
+        current_time = time.time()
+
         # Get feedback from the robot
-        while True:
+        # while not self.final_state(cmd_response) and current_time - start_time < duration:
+        #     time.sleep(0.25)
+        #     current_time = time.time()
+
+        # return self.final_state(cmd_response)
+        while current_time < start_time + duration:
             feedback_request = manipulation_api_pb2.ManipulationApiFeedbackRequest(
                 manipulation_cmd_id=cmd_response.manipulation_cmd_id)
 
@@ -64,6 +72,30 @@ class GraspPoint():
                 return False
 
             time.sleep(0.25)
+
+        return False
+
+    def final_state(self, cmd_response):
+        feedback_request = manipulation_api_pb2.ManipulationApiFeedbackRequest(
+            manipulation_cmd_id=cmd_response.manipulation_cmd_id)
+
+        # Send the request
+        response = self._manipulation_api_client.manipulation_api_feedback_command(
+            manipulation_api_feedback_request=feedback_request)
+
+        print(
+            f'Current state: {manipulation_api_pb2.ManipulationFeedbackState.Name(response.current_state)}'
+        )
+
+        if (response.current_state == manipulation_api_pb2.MANIP_STATE_GRASP_SUCCEEDED or
+            response.current_state == manipulation_api_pb2.MANIP_STATE_DONE):
+            return True
+        else:
+            return False
+
+
+
+    
 
 
 

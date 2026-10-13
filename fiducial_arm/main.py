@@ -14,10 +14,14 @@ import bosdyn.client.lease
 import bosdyn.client.util
 from bosdyn.client import RpcError, create_standard_sdk
 from bosdyn.client.lease import LeaseClient
-from bosdyn.client.robot_command import RobotCommandClient, blocking_stand
 from bosdyn.client.robot_state import RobotStateClient
 from bosdyn.client.world_object import WorldObjectClient
 from bosdyn.client.manipulation_api_client import ManipulationApiClient
+from bosdyn.client.robot_command import RobotCommandBuilder, RobotCommandClient, blocking_stand
+
+  
+
+  
 
 
 from fiducial_detector import FiducialDetector
@@ -36,26 +40,6 @@ LOGGER = logging.getLogger()
 MAX_ATTEMPTS = 100
 
 
-# class Exit(object):
-#     """Handle exiting on SIGTERM."""
-
-#     def __init__(self):
-#         self._kill_now = False
-#         signal.signal(signal.SIGTERM, self._sigterm_handler)
-
-#     def __enter__(self):
-#         return self
-
-#     def __exit__(self, _type, _value, _traceback):
-#         return False
-
-#     def _sigterm_handler(self, _signum, _frame):
-#         self._kill_now = True
-
-#     @property
-#     def kill_now(self):
-#         """Return if sigterm received and program should end."""
-#         return self._kill_now
 
 
 def main():
@@ -134,7 +118,7 @@ def main():
                     print('No fiducials found')
                     continue
 
-                if not grasp_point.pick_object(fiducial_rt_world):
+                if not grasp_point.pick_object(fiducial_rt_world, 20):
                     print('Grasp Failed')
                     continue
 
@@ -153,6 +137,12 @@ def main():
                 #     continue
                 robot.logger.info('Detect Fiducial And Pick Up Object Complete')
                 break
+
+            # now move arm to a carry position
+            carry_cmd = RobotCommandBuilder.arm_carry_command()
+            robot_command_client.robot_command(carry_cmd)
+
+            time.sleep(5)
 
                 
 
