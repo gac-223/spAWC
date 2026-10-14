@@ -15,25 +15,8 @@ class GraspPoint():
         grasp = manipulation_api_pb2.PickObject(frame_name=VISION_FRAME_NAME, object_rt_frame=coordinates)
 
         grasp.grasp_params.grasp_params_frame_name = VISION_FRAME_NAME
-
-        # we want to force the hand to grab from top down
-        # choose the x axis on the gripper
-        axis_on_gripper_ewrt_gripper = geometry_pb2.Vec3(x=1, y=0, z=0)
-
-        # choose the negative z axis on the vision frame
-        axis_to_align_with_ewrt_vo = geometry_pb2.Vec3(x=0, y=0, z=-1)
         
-        # Add the vector constraint to our proto.
-        constraint = grasp.grasp_params.allowable_orientation.add()
-        constraint.vector_alignment_with_tolerance.axis_on_gripper_ewrt_gripper.CopyFrom(
-            axis_on_gripper_ewrt_gripper
-        )
-        constraint.vector_alignment_with_tolerance.axis_to_align_with_ewrt_frame.CopyFrom(
-            axis_to_align_with_ewrt_vo
-        )
-
-        # We'll take anything within about 10 degrees for top-down or horizontal grasps.
-        constraint.vector_alignment_with_tolerance.threshold_radians = 0.17
+        self.force_top_down_grasp(grasp)
 
         # Ask the robot to pick up the object
         grasp_request = manipulation_api_pb2.ManipulationApiRequest(pick_object=grasp)
@@ -45,12 +28,6 @@ class GraspPoint():
         start_time = time.time()
         current_time = time.time()
 
-        # Get feedback from the robot
-        # while not self.final_state(cmd_response) and current_time - start_time < duration:
-        #     time.sleep(0.25)
-        #     current_time = time.time()
-
-        # return self.final_state(cmd_response)
         while current_time < start_time + duration:
             feedback_request = manipulation_api_pb2.ManipulationApiFeedbackRequest(
                 manipulation_cmd_id=cmd_response.manipulation_cmd_id)
@@ -92,6 +69,28 @@ class GraspPoint():
             return True
         else:
             return False
+
+    def force_top_down_grasp(self, grasp):
+
+        # we want to force the hand to grab from top down
+        # choose the x axis on the gripper
+        axis_on_gripper_ewrt_gripper = geometry_pb2.Vec3(x=1, y=0, z=0)
+
+        # choose the negative z axis on the vision frame
+        axis_to_align_with_ewrt_vo = geometry_pb2.Vec3(x=0, y=0, z=-1)
+        
+        # Add the vector constraint to our proto.
+        constraint = grasp.grasp_params.allowable_orientation.add()
+        constraint.vector_alignment_with_tolerance.axis_on_gripper_ewrt_gripper.CopyFrom(
+            axis_on_gripper_ewrt_gripper
+        )
+        constraint.vector_alignment_with_tolerance.axis_to_align_with_ewrt_frame.CopyFrom(
+            axis_to_align_with_ewrt_vo
+        )
+
+        # We'll take anything within about 10 degrees for top-down or horizontal grasps.
+        constraint.vector_alignment_with_tolerance.threshold_radians = 0.17
+
 
 
 

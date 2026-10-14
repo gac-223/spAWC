@@ -81,6 +81,7 @@ def main():
             fiducial_detector = FiducialDetector(world_object_client)
             fiducial_navigator = FiducialNavigator(robot_command_client, robot_state_client)
             grasp_point = GraspPoint(manipulation_api_client)
+            arm_manipulator = ArmManipulator(robot, robot_command_client, robot_state_client)
 
             time.sleep(.1)
 
@@ -143,6 +144,12 @@ def main():
             robot_command_client.robot_command(carry_cmd)
 
             time.sleep(5)
+
+            blocking_stand(robot_command_client, timeout_sec=10)
+
+            arm_manipulator.move_arm()
+
+
 
             gripper_command = RobotCommandBuilder.claw_gripper_open_fraction_command(1.0)
 
