@@ -9,6 +9,7 @@ import argparse
 import logging
 import sys
 import time
+import math
 
 import bosdyn.client.lease
 import bosdyn.client.util
@@ -18,7 +19,9 @@ from bosdyn.client.robot_state import RobotStateClient
 from bosdyn.client.world_object import WorldObjectClient
 from bosdyn.client.manipulation_api_client import ManipulationApiClient
 from bosdyn.client.robot_command import RobotCommandBuilder, RobotCommandClient, blocking_stand
+from bosdyn.api import geometry_pb2
 
+  
   
 
   
@@ -27,6 +30,7 @@ from bosdyn.client.robot_command import RobotCommandBuilder, RobotCommandClient,
 from fiducial_detector import FiducialDetector
 from fiducial_navigator import FiducialNavigator
 from grasp_point import GraspPoint
+from arm_manipulator import ArmManipulator
 
 from dotenv import load_dotenv
 load_dotenv()
@@ -59,6 +63,8 @@ def main():
     bosdyn.client.util.authenticate(robot)
     robot.time_sync.wait_for_sync()
     lease_client = robot.ensure_client(LeaseClient.default_service_name)
+    robot_command_client = robot.ensure_client(RobotCommandClient.default_service_name)
+
 
     assert robot.has_arm(), 'Robot requires an arm to run this example.'
 
@@ -75,7 +81,6 @@ def main():
 
             world_object_client = robot.ensure_client(WorldObjectClient.default_service_name)
             manipulation_api_client = robot.ensure_client(ManipulationApiClient.default_service_name)
-            robot_command_client = robot.ensure_client(RobotCommandClient.default_service_name)
             robot_state_client = robot.ensure_client(RobotStateClient.default_service_name)
 
             fiducial_detector = FiducialDetector(world_object_client)
@@ -147,8 +152,28 @@ def main():
 
             blocking_stand(robot_command_client, timeout_sec=10)
 
-            arm_manipulator.move_arm()
+            vector = geometry_pb2.Vec3(x=0.8, y=0.0, z=0.6)
 
+            arm_manipulator.move_arm(vector)
+
+            time.sleep(0.25)
+
+
+            vector.x = 0.2
+            arm_manipulator.move_arm(vector)
+
+            time.sleep(0.25)
+
+            
+            vector.x = -0.25
+            arm_manipulator.move_arm(vector, math.pi/2)
+
+            time.sleep(0.25)
+
+
+            vector.z = 0.3
+            arm_manipulator.move_arm(vector, math.pi/2)
+            time.sleep(0.25)
 
 
             gripper_command = RobotCommandBuilder.claw_gripper_open_fraction_command(1.0)
@@ -156,9 +181,14 @@ def main():
             command = RobotCommandBuilder.build_synchro_command(gripper_command)
 
             cmd_id = robot_command_client.robot_command(command)
+            time.sleep(0.5)
+
+            vector.z = 0.5
+            arm_manipulator.move_arm(vector, math.pi/2)
+            time.sleep(3)
+
 
             time.sleep(5)
-
 
 
                 
@@ -167,6 +197,9 @@ def main():
             LOGGER.error('Failed to communicate with robot: %s', err)
             return False
         finally:
+            stow_cmd = RobotCommandBuilder.arm_stow_command()
+            robot_command_client.robot_command(stow_cmd)
+            time.sleep(5)
             robot.power_off(cut_immediately=False, timeout_sec=20)
             assert not robot.is_powered_on(), 'Robot power off failed.'
             robot.logger.info('Robot safely powered off.')

@@ -9,7 +9,7 @@ class ArmManipulator():
     def __init__(self, robot, robot_command_client, robot_state_client):
         self._robot = robot
         self._command_client = robot_command_client
-        self._robot_state_client
+        self._robot_state_client = robot_state_client
 
     # move arm to a point relative to the gravity aligned body frame
     def move_arm(self, coordinates, radians = None, duration = 10):
