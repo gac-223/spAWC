@@ -154,26 +154,26 @@ def main():
 
             vector = geometry_pb2.Vec3(x=0.8, y=0.0, z=0.6)
 
-            arm_manipulator.move_arm(vector)
+            arm_manipulator.move_arm(vector, math.pi/2)
 
-            time.sleep(0.25)
+            time.sleep(0.1)
 
 
             vector.x = 0.2
-            arm_manipulator.move_arm(vector)
-
-            time.sleep(0.25)
-
-            
-            vector.x = -0.25
             arm_manipulator.move_arm(vector, math.pi/2)
 
-            time.sleep(0.25)
+            time.sleep(0.1)
+
+            
+            vector.x = -0.15
+            arm_manipulator.move_arm(vector, math.pi/2)
+
+            time.sleep(0.1)
 
 
             vector.z = 0.3
             arm_manipulator.move_arm(vector, math.pi/2)
-            time.sleep(0.25)
+            time.sleep(0.1)
 
 
             gripper_command = RobotCommandBuilder.claw_gripper_open_fraction_command(1.0)
