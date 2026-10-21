@@ -152,40 +152,17 @@ def main():
 
             blocking_stand(robot_command_client, timeout_sec=10)
 
-            vector = geometry_pb2.Vec3(x=0.8, y=0.0, z=0.6)
+            arm_manipulator.place_payload_on_back()
 
-            arm_manipulator.move_arm(vector, math.pi/2)
-
-            time.sleep(0.1)
-
-
-            vector.x = 0.2
-            arm_manipulator.move_arm(vector, math.pi/2)
-
-            time.sleep(0.1)
-
-            
-            vector.x = -0.15
-            arm_manipulator.move_arm(vector, math.pi/2)
-
-            time.sleep(0.1)
-
-
-            vector.z = 0.3
-            arm_manipulator.move_arm(vector, math.pi/2)
-            time.sleep(0.1)
 
 
             gripper_command = RobotCommandBuilder.claw_gripper_open_fraction_command(1.0)
-
             command = RobotCommandBuilder.build_synchro_command(gripper_command)
-
             cmd_id = robot_command_client.robot_command(command)
             time.sleep(0.5)
 
-            vector.z = 0.5
-            arm_manipulator.move_arm(vector, math.pi/2)
-            time.sleep(3)
+            arm_manipulator.manipulate_arm_joints(el0 = math.pi/2)
+
 
 
             time.sleep(5)
@@ -197,6 +174,10 @@ def main():
             LOGGER.error('Failed to communicate with robot: %s', err)
             return False
         finally:
+            gripper_command = RobotCommandBuilder.claw_gripper_open_fraction_command(1.0)
+            command = RobotCommandBuilder.build_synchro_command(gripper_command)
+            cmd_id = robot_command_client.robot_command(command)
+            time.sleep(1)
             stow_cmd = RobotCommandBuilder.arm_stow_command()
             robot_command_client.robot_command(stow_cmd)
             time.sleep(5)
