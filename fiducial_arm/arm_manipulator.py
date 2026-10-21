@@ -41,8 +41,8 @@ class ArmManipulator():
         target_position.sh1.value = sh1 if sh1 is not None else current_joint_states["arm0.sh1"]
         target_position.el1.value = 0
 
-        # ensure wrist rotation is 0
-        target_position.wr1.value = 0
+
+        target_position.wr1.value = current_joint_states["arm0.wr1"]
 
         # if elbow pitch is not specified, set it to be opposite of shoulder pitch
         target_position.el0.value = el0 if el0 is not None else -1 * target_position.sh1.value
