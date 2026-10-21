@@ -27,7 +27,7 @@ class ArmManipulator():
     def place_payload_on_back(self):
         self.manipulate_arm_joints_force_gripper_down(sh1=-math.pi/2, duration=20)
         self.manipulate_arm_joints_force_gripper_down(sh0=math.pi, duration=20)
-        self.manipulate_arm_joints_force_gripper_down(el0=115 * math.pi/180, duration=20)
+        self.manipulate_arm_joints_force_gripper_down(el0=math.pi/2, duration=20)
 
 
 
