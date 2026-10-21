@@ -93,12 +93,12 @@ class GraspPoint():
         # We'll take anything within about 10 degrees for top-down or horizontal grasps.
         constraint.vector_alignment_with_tolerance.threshold_radians = 0.17
 
-        q = Quat.from_pitch(math.pi / 2)
-        constraint.rotation_with_tolerance.rotation_ewrt_frame.CopyFrom(q.to_proto())
+        # q = Quat.from_pitch(math.pi / 2)
+        # constraint.rotation_with_tolerance.rotation_ewrt_frame.CopyFrom(q.to_proto())
         
 
         
-        # grasp.grasp_params.position_constraint = manipulation_api_pb2.GRASP_POSITION_CONSTRAINT_FIXED_AT_USER_POSITION
+        grasp.grasp_params.position_constraint = manipulation_api_pb2.GRASP_POSITION_CONSTRAINT_FIXED_AT_USER_POSITION
 
 
 
