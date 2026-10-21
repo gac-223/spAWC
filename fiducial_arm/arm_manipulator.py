@@ -124,35 +124,35 @@ class ArmManipulator():
     # def rotate_arm(self):
 
 
-    def move_arm_preferred_config(self, coordinates, preferred_joints, duration = 10):
-        robot_state = self._robot_state_client.get_robot_state()
-        current_joint_states = {joint_state.name: joint_state.position.value for joint_state in robot_state.kinematic_state.joint_states}
+    # def move_arm_preferred_config(self, coordinates, preferred_joints, duration = 10):
+    #     robot_state = self._robot_state_client.get_robot_state()
+    #     current_joint_states = {joint_state.name: joint_state.position.value for joint_state in robot_state.kinematic_state.joint_states}
 
-        target_position = arm_command_pb2.ArmJointPosition()
+    #     target_position = arm_command_pb2.ArmJointPosition()
 
-        target_position.sh0.value = preferred_joints.sh0.value if preferred_joints.sh0 is not None else current_joint_states["arm0.sh0"]
-        target_position.sh1.value = preferred_joints.sh1.value if preferred_joints.sh1 is not None else current_joint_states["arm0.sh1"]
-        target_position.el0.value = preferred_joints.el0.value if preferred_joints.el0 is not None else current_joint_states["arm0.el0"]
-        target_position.el1.value = preferred_joints.el1.value if preferred_joints.el1 is not None else current_joint_states["arm0.el1"]
+    #     target_position.sh0.value = preferred_joints.sh0.value if preferred_joints.sh0 is not None else current_joint_states["arm0.sh0"]
+    #     target_position.sh1.value = preferred_joints.sh1.value if preferred_joints.sh1 is not None else current_joint_states["arm0.sh1"]
+    #     target_position.el0.value = preferred_joints.el0.value if preferred_joints.el0 is not None else current_joint_states["arm0.el0"]
+    #     target_position.el1.value = preferred_joints.el1.value if preferred_joints.el1 is not None else current_joint_states["arm0.el1"]
 
-        # ensure wrist rotation is 0
-        target_position.wr1.value = 0
+    #     # ensure wrist rotation is 0
+    #     target_position.wr1.value = 0
 
-        # if elbow pitch is not specified, set it to be opposite of shoulder pitch
-        target_position.el0.value = el0 if el0 is not None else -1 * target_position.sh1.value
+    #     # if elbow pitch is not specified, set it to be opposite of shoulder pitch
+    #     target_position.el0.value = el0 if el0 is not None else -1 * target_position.sh1.value
 
-        # calculate wrist pitch
-        target_position.wr0.value = math.pi/2 - target_position.sh1.value - target_position.el0.value
+    #     # calculate wrist pitch
+    #     target_position.wr0.value = math.pi/2 - target_position.sh1.value - target_position.el0.value
 
-        preferred_joint_angles = arm_command_pb2.ArmJointTrajectoryPoint(position=target_position)
+    #     preferred_joint_angles = arm_command_pb2.ArmJointTrajectoryPoint(position=target_position)
 
-        command_request = ArmCartesianCommand.Request(root_frame_name=GRAV_ALIGNED_BODY_FRAME_NAME, pose_trajectory_in_task=coordinates, preferred_joint_angles=preferred_joint_angles)
+    #     command_request = ArmCartesianCommand.Request(root_frame_name=GRAV_ALIGNED_BODY_FRAME_NAME, pose_trajectory_in_task=coordinates, preferred_joint_angles=preferred_joint_angles)
 
-        arm_command = arm_command_pb2.ArmCommand.Request(arm_cartesian_command=command_request)
+    #     arm_command = arm_command_pb2.ArmCommand.Request(arm_cartesian_command=command_request)
 
-        # send request
-        cmd_id = self._command_client.robot_command(arm_command)
-        return block_until_arm_arrives(self._command_client, cmd_id, duration)
+    #     # send request
+    #     cmd_id = self._command_client.robot_command(arm_command)
+    #     return block_until_arm_arrives(self._command_client, cmd_id, duration)
 
 
 
