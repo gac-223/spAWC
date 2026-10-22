@@ -54,8 +54,8 @@ class ArmManipulator():
 
         arm_joint_traj = arm_command_pb2.ArmJointTrajectory(points=[point])
 
-        arm_joint_traj.maximum_velocity.value = 0.25
-        arm_joint_traj.maximum_acceleration.value = 0.25
+        arm_joint_traj.maximum_velocity.value = 0.5
+        arm_joint_traj.maximum_acceleration.value = 0.5
 
 
         joint_move_command = arm_command_pb2.ArmJointMoveCommand.Request(trajectory=arm_joint_traj)

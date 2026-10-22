@@ -25,9 +25,9 @@ class FiducialDetector():
                 fiducial.apriltag_properties.frame_name_fiducial
             )
             if vision_tform_fiducial is not None:
-                vision_tform_fiducial = vision_tform_fiducial.to_proto()
+                vision_tform_fiducial = vision_tform_fiducial
             if vision_tform_fiducial is not None:
-                fiducial_rt_world = vision_tform_fiducial.position
+                fiducial_rt_world = vision_tform_fiducial
 
 
                 return fiducial_rt_world

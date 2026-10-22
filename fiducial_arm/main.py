@@ -85,7 +85,7 @@ def main():
 
             fiducial_detector = FiducialDetector(world_object_client)
             fiducial_navigator = FiducialNavigator(robot_command_client, robot_state_client)
-            grasp_point = GraspPoint(manipulation_api_client)
+            grasp_point = GraspPoint(robot, manipulation_api_client, robot_state_client, robot_command_client)
             arm_manipulator = ArmManipulator(robot, robot_command_client, robot_state_client)
 
             time.sleep(.1)
@@ -124,9 +124,13 @@ def main():
                     print('No fiducials found')
                     continue
 
-                if not grasp_point.pick_object(fiducial_rt_world, 20):
+
+                if not grasp_point.pick_up_bucket(fiducial_rt_world):
                     print('Grasp Failed')
                     continue
+                # if not grasp_point.pick_object(fiducial_rt_world, 20):
+                #     print('Grasp Failed')
+                #     continue
 
                 # if not fiducial_navigator.go_to_tag(fiducial_rt_world):
                 #     print('Failed to navigate to tag')

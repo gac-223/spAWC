@@ -77,20 +77,64 @@ class FiducialNavigator():
             current_time = time.time()
         return self.final_state()
 
+
+    # ok so this is in the vision frame of the robot now right
+        # we want the dog to be directly in front of the fiducial marker
+        # ok, so we want the dog's y coordinate to be same as the fiducials y coordinate?
+        # 
     def offset_tag_pose(self, object_rt_world, dist_margin=1.0):
         """Offset the go-to location of the fiducial and compute the desired heading."""
-        robot_state = self._robot_state_client.get_robot_state()
-        robot_rt_world = get_vision_tform_body(robot_state.kinematic_state.transforms_snapshot)
-        robot_to_object_ewrt_world = np.array(
-            [object_rt_world.x - robot_rt_world.x, object_rt_world.y - robot_rt_world.y, 0])
-        robot_to_object_ewrt_world_norm = robot_to_object_ewrt_world / np.linalg.norm(
-            robot_to_object_ewrt_world)
-        heading = self.get_desired_angle(robot_to_object_ewrt_world_norm)
+
+        # ok so just get the angle of the fiducial
+
+        # and then we can use polar coordinates to get the x, y with the angle
+        # r = the offset vector
+
+        # theta = angle of fiducial
+        # to get the theta angle, we just transform from the z axis of the fiducial(head on) to the vision axis
+        # and well actually this doesn't give use the theta angle, it gives us the xyz vector that is orthogonal to the z axis of the fiducial in the vision coordinate frame
+        desired_vector = object_rt_world.transform_point(0, 0, dist_margin)
+
         goto_rt_world = np.array([
-            object_rt_world.x - robot_to_object_ewrt_world_norm[0] * dist_margin,
-            object_rt_world.y - robot_to_object_ewrt_world_norm[1] * dist_margin
+            desired_vector[0],
+            desired_vector[1]
         ])
+
+        # ok so now we have a unit vector that is orthogonal to the fiducial marker
+            # so then, we just want to get the heading with respect to that unit vector
+        heading = object_rt_world.rot.transform_point(0, 0, -1)
+        
+        heading = self.get_desired_angle(np.array(heading))
+        
         return goto_rt_world, heading
+
+        # robot_state = self._robot_state_client.get_robot_state()
+        # robot_rt_world = get_vision_tform_body(robot_state.kinematic_state.transforms_snapshot)
+        # robot_to_object_ewrt_world = np.array(
+        #     [object_rt_world.x - robot_rt_world.x, object_rt_world.y - robot_rt_world.y, 0])
+        # robot_to_object_ewrt_world_norm = robot_to_object_ewrt_world / np.linalg.norm(
+        #     robot_to_object_ewrt_world)
+        # heading = self.get_desired_angle(robot_to_object_ewrt_world_norm)
+        # goto_rt_world = np.array([
+        #     object_rt_world.x - robot_to_object_ewrt_world_norm[0] * dist_margin,
+        #     object_rt_world.y - robot_to_object_ewrt_world_norm[1] * dist_margin
+        # ])
+        # return goto_rt_world, heading
+
+    # def offset_tag_pose(self, object_rt_world, dist_margin=1.0):
+    #     """Offset the go-to location of the fiducial and compute the desired heading."""
+    #     robot_state = self._robot_state_client.get_robot_state()
+    #     robot_rt_world = get_vision_tform_body(robot_state.kinematic_state.transforms_snapshot)
+    #     robot_to_object_ewrt_world = np.array(
+    #         [object_rt_world.x - robot_rt_world.x, object_rt_world.y - robot_rt_world.y, 0])
+    #     robot_to_object_ewrt_world_norm = robot_to_object_ewrt_world / np.linalg.norm(
+    #         robot_to_object_ewrt_world)
+    #     heading = self.get_desired_angle(robot_to_object_ewrt_world_norm)
+    #     goto_rt_world = np.array([
+    #         object_rt_world.x - robot_to_object_ewrt_world_norm[0] * dist_margin,
+    #         object_rt_world.y - robot_to_object_ewrt_world_norm[1] * dist_margin
+    #     ])
+    #     return goto_rt_world, heading
 
     def get_desired_angle(self, xhat):
         """Compute heading based on the vector from robot to object."""
