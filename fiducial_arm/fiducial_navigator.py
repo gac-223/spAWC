@@ -90,9 +90,7 @@ class FiducialNavigator():
         # and then we can use polar coordinates to get the x, y with the angle
         # r = the offset vector
 
-        # theta = angle of fiducial
-        # to get the theta angle, we just transform from the z axis of the fiducial(head on) to the vision axis
-        # and well actually this doesn't give use the theta angle, it gives us the xyz vector that is orthogonal to the z axis of the fiducial in the vision coordinate frame
+        # this gives us the xyz point that is orthogonal to the fiducial marker
         desired_vector = object_rt_world.transform_point(0, 0, dist_margin)
 
         goto_rt_world = np.array([
@@ -100,10 +98,10 @@ class FiducialNavigator():
             desired_vector[1]
         ])
 
-        # ok so now we have a unit vector that is orthogonal to the fiducial marker
-            # so then, we just want to get the heading with respect to that unit vector
+        # get the unit vector that tells us the orientation of the direction within the vision frame
         heading = object_rt_world.rot.transform_point(0, 0, -1)
         
+        # getting the yaw/rotation about the z axis to orient the body
         heading = self.get_desired_angle(np.array(heading))
         
         return goto_rt_world, heading
