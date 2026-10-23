@@ -125,7 +125,7 @@ def main():
                     continue
 
 
-                if not grasp_point.pick_up_bucket(fiducial_rt_world):
+                if not arm_manipulator.pick_up_payload_place_on_back(fiducial_rt_world):
                     print('Grasp Failed')
                     continue
                 # if not grasp_point.pick_object(fiducial_rt_world, 20):
@@ -148,24 +148,8 @@ def main():
                 robot.logger.info('Detect Fiducial And Pick Up Object Complete')
                 break
 
-            # now move arm to a carry position
-            carry_cmd = RobotCommandBuilder.arm_carry_command()
-            robot_command_client.robot_command(carry_cmd)
+            
 
-            time.sleep(5)
-
-            blocking_stand(robot_command_client, timeout_sec=10)
-
-            arm_manipulator.place_payload_on_back()
-
-
-
-            gripper_command = RobotCommandBuilder.claw_gripper_open_fraction_command(1.0)
-            command = RobotCommandBuilder.build_synchro_command(gripper_command)
-            cmd_id = robot_command_client.robot_command(command)
-            time.sleep(0.5)
-
-            arm_manipulator.manipulate_arm_joints(el0 = math.pi/2)
 
 
 

@@ -1,21 +1,23 @@
 import math
-
+import time
 from bosdyn.api import (
     arm_command_pb2,
+    geometry_pb2,
     robot_command_pb2,
     synchronized_command_pb2,
 )
 from bosdyn.client.frame_helpers import (
     GRAV_ALIGNED_BODY_FRAME_NAME,
     HAND_FRAME_NAME,
+    VISION_FRAME_NAME,
     get_a_tform_b,
 )
 from bosdyn.client.math_helpers import Quat, SE3Pose
 from bosdyn.client.robot_command import (
     RobotCommandBuilder,
     block_until_arm_arrives,
+    blocking_stand,
 )
-
 # a class to manipulate the arm to move with respect to the body's coordinate frame
 class ArmManipulator():
 
@@ -24,12 +26,65 @@ class ArmManipulator():
         self._command_client = robot_command_client
         self._robot_state_client = robot_state_client
 
+    def pick_up_payload_place_on_back(self, coordinates):
+        if not self.pick_up_payload(coordinates):
+            return False
+        self.place_payload_on_back()
+        return True
+
+
+
+
     def place_payload_on_back(self):
+
+        carry_cmd = RobotCommandBuilder.arm_carry_command()
+        self._command_client.robot_command(carry_cmd)
+        time.sleep(3)
+
+        blocking_stand(self._command_client, timeout_sec=10)
+
         self.manipulate_arm_joints_force_gripper_down(sh1=-math.pi/2, duration=15)
         self.manipulate_arm_joints_force_gripper_down(sh0=math.pi, duration=15)
-        ###self.manipulate_arm_joints_force_gripper_down(el0=math.pi/2,duration=15)
         self.manipulate_arm_joints(sh1=-1.6979, el0=2.1507,wr0=0.8857, wr1=-0.12837, duration=15)
+
+        self.set_gripper_open_fraction(1.0)
+
         self.manipulate_arm_joints_force_gripper_down(sh1=-1.700656,el0=1.6732066, duration=15)
+        self.manipulate_arm_joints_force_gripper_down(sh0=0, duration=15)
+
+
+        self.set_gripper_open_fraction(0.0)
+
+        carry_cmd = RobotCommandBuilder.arm_carry_command()
+        self._command_client.robot_command(carry_cmd)
+        time.sleep(3)
+
+
+    def remove_payload_off_back(self):
+
+        carry_cmd = RobotCommandBuilder.arm_carry_command()
+        self._command_client.robot_command(carry_cmd)
+        time.sleep(3)
+
+        blocking_stand(self._command_client, timeout_sec=10)
+
+        self.manipulate_arm_joints_force_gripper_down(sh1=-math.pi/2, duration=15)
+        self.manipulate_arm_joints_force_gripper_down(sh0=math.pi, duration=15)
+
+        self.set_gripper_open_fraction(1.0)
+
+        self.manipulate_arm_joints(sh1=-1.6979, el0=2.1507,wr0=0.8857, wr1=-0.12837, duration=15)
+
+        self.set_gripper_open_fraction(0.0)
+
+        self.manipulate_arm_joints_force_gripper_down(sh1=-1.700656,el0=1.6732066, duration=15)
+        self.manipulate_arm_joints_force_gripper_down(sh0=0, duration=15)
+
+        carry_cmd = RobotCommandBuilder.arm_carry_command()
+        self._command_client.robot_command(carry_cmd)
+        time.sleep(3)
+
+
 
 
 
@@ -111,6 +166,87 @@ class ArmManipulator():
         self._robot.logger.info('Moving arm to position')
 
         return block_until_arm_arrives(self._command_client, cmd_id, duration)
+
+    # move arm to a point relative to the vision frame
+    def move_arm_body_follow(self, coordinates, radians = None, duration = 3):
+        x = coordinates.x
+        y = coordinates.y
+        z = coordinates.z
+
+        # Rotation as a quaternion.
+        # angle down at a 90 degree angle
+        q = Quat.from_pitch(radians) if radians is not None else None
+
+        
+        robot_state = self._robot_state_client.get_robot_state()
+
+
+        target_rotation_vision = None
+        if q is not None:
+            # must get the vision_frame of the body in order to give a reference as to which coordinate grid to rotate
+            vision_T_body = get_a_tform_b(robot_state.kinematic_state.transforms_snapshot,
+                                    VISION_FRAME_NAME, GRAV_ALIGNED_BODY_FRAME_NAME)
+
+            if vision_T_body is None:
+                self._robot.logger.info('Could not obtain vision_T_body transform')
+                return False
+
+            # rotating q degrees relative to the body frame (z = true Z)
+            target_rotation_vision = vision_T_body.rotation * q
+        else:
+            vision_T_current_hand = get_a_tform_b(robot_state.kinematic_state.transforms_snapshot,
+                                    VISION_FRAME_NAME, HAND_FRAME_NAME)
+        
+            if vision_T_current_hand is None:
+                self._robot.logger.info('Could not obtain vision_T_current_hand transform')
+                return False
+            target_rotation_vision = vision_T_current_hand.rotation
+
+
+        arm_command = RobotCommandBuilder.arm_pose_command(
+            x, y, z, target_rotation_vision.w, target_rotation_vision.x, target_rotation_vision.y, target_rotation_vision.z, VISION_FRAME_NAME, duration
+        )
+
+        # Tell the robot's body to follow the arm
+        follow_arm_command = RobotCommandBuilder.follow_arm_command()
+
+        # Combine the arm and mobility commands into one synchronized command.
+        command = RobotCommandBuilder.build_synchro_command(follow_arm_command, arm_command)
+
+        # Send the request
+        move_command_id = self._command_client.robot_command(command)
+        self._robot.logger.info('Moving arm to position.')
+
+        return block_until_arm_arrives(self._command_client, move_command_id, duration+2)
+
+    def set_gripper_open_fraction(self, fraction):
+        gripper_command = RobotCommandBuilder.claw_gripper_open_fraction_command(fraction)
+
+        command = RobotCommandBuilder.build_synchro_command(gripper_command)
+
+
+        cmd_id = self._command_client.robot_command(command)
+        self._robot.logger.info('Moving gripper to position.')
+
+        time.sleep(1)
+
+    def pick_up_payload(self, coordinates):
+        x = coordinates.position.x
+        y = coordinates.position.y
+        z = coordinates.position.z
+
+
+        if not self.move_arm_body_follow(geometry_pb2.Vec3(x=x, y=y, z=z+0.25), math.pi/2,3):
+            return False
+        self.set_gripper_open_fraction(1.0)
+        if not self.move_arm_body_follow(geometry_pb2.Vec3(x=x, y=y, z=z+0.025), math.pi/2, 3):
+            return False
+        self.set_gripper_open_fraction(0.0)
+        if not self.move_arm_body_follow(geometry_pb2.Vec3(x=x, y=y, z=z+0.25), math.pi/2, 3):
+            # not a failure state?
+            return True
+
+        return True
 
         # Query for feedback to determine how long the goto will take.
         # feedback_resp = command_client.robot_command_feedback(cmd_id)
