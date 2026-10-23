@@ -73,7 +73,7 @@ class ArmManipulator():
 
         self.set_gripper_open_fraction(1.0)
 
-        self.manipulate_arm_joints(sh1=-1.6979, el0=2.1507,wr0=1.4, wr1=-0.12837, duration=15)
+        self.manipulate_arm_joints(sh1=-1.6979, el0=2.1507,wr0=1.2, wr1=-0.12837, duration=15)
 
         self.set_gripper_open_fraction(0.0)
 
