@@ -25,9 +25,12 @@ class ArmManipulator():
         self._robot_state_client = robot_state_client
 
     def place_payload_on_back(self):
-        self.manipulate_arm_joints_force_gripper_down(sh1=-math.pi/2, duration=20)
-        self.manipulate_arm_joints_force_gripper_down(sh0=math.pi, duration=20)
-        self.manipulate_arm_joints_force_gripper_down(el0=math.pi/2, duration=20)
+        self.manipulate_arm_joints_force_gripper_down(sh1=-math.pi/2, duration=15)
+        self.manipulate_arm_joints_force_gripper_down(sh0=math.pi, duration=15)
+        ###self.manipulate_arm_joints_force_gripper_down(el0=math.pi/2,duration=15)
+        self.manipulate_arm_joints(sh1=-1.6979, el0=2.1507,wr0=0.8857, wr1=-0.12837, duration=15)
+        self.manipulate_arm_joints_force_gripper_down(sh1=-1.700656,el0=1.6732066, duration=15)
+
 
 
 
@@ -72,7 +75,7 @@ class ArmManipulator():
         return block_until_arm_arrives(self._command_client, cmd_id, duration)
 
 
-    def manipulate_arm_joints(self, sh0=None, sh1=None, el0=None, el1=None, wr0=None, wr1=None):
+    def manipulate_arm_joints(self, sh0=None, sh1=None, el0=None, el1=None, wr0=None, wr1=None, duration=5):
 
         robot_state = self._robot_state_client.get_robot_state()
         current_joint_states = {joint_state.name: joint_state.position.value for joint_state in robot_state.kinematic_state.joint_states}
@@ -91,6 +94,11 @@ class ArmManipulator():
 
         arm_joint_traj = arm_command_pb2.ArmJointTrajectory(points=[point])
 
+
+        arm_joint_traj.maximum_velocity.value = 0.5
+        arm_joint_traj.maximum_acceleration.value = 0.5
+
+
         joint_move_command = arm_command_pb2.ArmJointMoveCommand.Request(trajectory=arm_joint_traj)
         arm_command = arm_command_pb2.ArmCommand.Request(arm_joint_move_command=joint_move_command)
         sync_arm = synchronized_command_pb2.SynchronizedCommand.Request(arm_command=arm_command)
@@ -102,7 +110,7 @@ class ArmManipulator():
         cmd_id = self._command_client.robot_command(command)
         self._robot.logger.info('Moving arm to position')
 
-        return block_until_arm_arrives(self._command_client, cmd_id, 10)
+        return block_until_arm_arrives(self._command_client, cmd_id, duration)
 
         # Query for feedback to determine how long the goto will take.
         # feedback_resp = command_client.robot_command_feedback(cmd_id)

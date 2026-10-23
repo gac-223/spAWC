@@ -112,7 +112,7 @@ class GraspPoint():
         grasp.grasp_params.position_constraint = manipulation_api_pb2.GRASP_POSITION_CONSTRAINT_FIXED_AT_USER_POSITION
 
     # move arm to a point relative to the vision frame
-    def move_arm_body_follow(self, coordinates, radians = None, duration = 5):
+    def move_arm_body_follow(self, coordinates, radians = None, duration = 3):
         x = coordinates.x
         y = coordinates.y
         z = coordinates.z
@@ -180,13 +180,13 @@ class GraspPoint():
         z = coordinates.position.z
 
 
-        if not self.move_arm_body_follow(geometry_pb2.Vec3(x=x, y=y, z=z+0.25), math.pi/2, 10):
+        if not self.move_arm_body_follow(geometry_pb2.Vec3(x=x, y=y, z=z+0.25), math.pi/2,3):
             return False
         self.set_gripper_open_fraction(1.0)
-        if not self.move_arm_body_follow(geometry_pb2.Vec3(x=x, y=y, z=z+0.025), math.pi/2, 10):
+        if not self.move_arm_body_follow(geometry_pb2.Vec3(x=x, y=y, z=z+0.025), math.pi/2, 3):
             return False
         self.set_gripper_open_fraction(0.0)
-        if not self.move_arm_body_follow(geometry_pb2.Vec3(x=x, y=y, z=z+0.25), math.pi/2, 10):
+        if not self.move_arm_body_follow(geometry_pb2.Vec3(x=x, y=y, z=z+0.25), math.pi/2, 3):
             # not a failure state?
             return True
 

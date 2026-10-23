@@ -48,12 +48,11 @@ formatter = logging.Formatter(fmt = '{asctime} - {name} - {levelname} - {message
 file_handler.setFormatter(formatter)
 LOGGER.addHandler(file_handler)
 
-VELOCITY_CMD_DURATION = 0.5  # seconds
+VELOCITY_CMD_DURATION = 0.3  # seconds
 COMMAND_INPUT_RATE = 0.1
-VELOCITY_HAND_NORMALIZED = 0.5  # normalized hand velocity [0,1]
+VELOCITY_HAND_NORMALIZED = 0.3  # normalized hand velocity [0,1]
 VELOCITY_ANGULAR_HAND = 1.0  # rad/sec
 
-SNAPSHOT_COUNTER = 0
 
 
 class ExitCheck(object):
@@ -112,6 +111,9 @@ class ArmWasdInterface(object):
 
     def __init__(self, robot):
         self._robot = robot
+
+        self.SNAPSHOT_COUNTER = 0
+
         # Create clients -- do not use them for communication yet.
         self._lease_client = robot.ensure_client(LeaseClient.default_service_name)
         try:
@@ -151,7 +153,7 @@ class ArmWasdInterface(object):
             ord('y'): self._unstow,
             ord('h'): self._stow,
             ord('x'): self._toggle_lease,
-            ord('p'): self._log_joint_states
+            ord('g'): self._log_joint_states
         }
         self._locked_messages = ['', '', '']  # string: displayed message for user
         self._estop_keepalive = None
@@ -262,7 +264,7 @@ class ArmWasdInterface(object):
         stdscr.addstr(18, 0, '          [jl]: Z-axis rotation control             ')
         stdscr.addstr(19, 0, '          [nm]: Open/Close gripper                  ')
         stdscr.addstr(20, 0, '          [ESC]: Stop, [x]: Return/Acquire lease    ')
-        stdscr.addstr(21, 0, '          [p]: Print current joint states to log')
+        stdscr.addstr(21, 0, '          [g]: Print current joint states to log')
 
         stdscr.refresh()
 
@@ -487,9 +489,9 @@ class ArmWasdInterface(object):
         if current_joint_states is None:
             return None
 
-        SNAPSHOT_COUNTER += 1
+        self.SNAPSHOT_COUNTER += 1
 
-        Logger.info(f'\nSNAPSHOT - {SNAPSHOT_COUNTER}')
+        LOGGER.info(f'\nSNAPSHOT - {self.SNAPSHOT_COUNTER}')
 
         for joint_name in current_joint_states:
             joint_state = current_joint_states[joint_name]
