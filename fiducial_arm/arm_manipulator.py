@@ -43,13 +43,13 @@ class ArmManipulator():
 
         blocking_stand(self._command_client, timeout_sec=10)
 
-        self.manipulate_arm_joints_force_gripper_down(sh1=-math.pi/2, duration=15)
-        self.manipulate_arm_joints_force_gripper_down(sh0=math.pi, duration=15)
-        self.manipulate_arm_joints(sh1=-1.6979, el0=2.1507,wr0=0.8857, wr1=-0.12837, duration=15)
+        self.manipulate_arm_joints_force_gripper_down(sh1=-math.pi/2, duration=10)
+        self.manipulate_arm_joints_force_gripper_down(sh0=math.pi, duration=10)
+        self.manipulate_arm_joints(sh1=-1.6979, el0=2.1507,wr0=0.8857, wr1=-0.12837, duration=10)
 
         self.set_gripper_open_fraction(1.0)
 
-        self.manipulate_arm_joints_force_gripper_down(sh1=-1.700656,el0=1.6732066, duration=15)
+        self.manipulate_arm_joints_force_gripper_down(sh1=-1.700656,el0=1.6732066, duration=10)
         self.manipulate_arm_joints_force_gripper_down(sh0=0, duration=15)
 
 
@@ -68,17 +68,17 @@ class ArmManipulator():
 
         blocking_stand(self._command_client, timeout_sec=10)
 
-        self.manipulate_arm_joints_force_gripper_down(sh1=-math.pi/2, duration=15)
-        self.manipulate_arm_joints_force_gripper_down(sh0=math.pi, duration=15)
+        self.manipulate_arm_joints_force_gripper_down(sh1=-math.pi/2, duration=10)
+        self.manipulate_arm_joints_force_gripper_down(sh0=math.pi, duration=10)
 
         self.set_gripper_open_fraction(1.0)
 
-        self.manipulate_arm_joints(sh1=-1.6979, el0=2.1507,wr0=1.2, wr1=-0.12837, duration=15)
+        self.manipulate_arm_joints(sh1=-1.6979, el0=2.1507,wr0=1.2, wr1=-0.12837, duration=10)
 
         self.set_gripper_open_fraction(0.0)
 
-        self.manipulate_arm_joints_force_gripper_down(sh1=-1.700656,el0=1.6732066, duration=15)
-        self.manipulate_arm_joints_force_gripper_down(sh0=0, duration=15)
+        self.manipulate_arm_joints_force_gripper_down(sh1=-1.700656,el0=1.6732066, duration=10)
+        self.manipulate_arm_joints_force_gripper_down(sh0=0, duration=10)
 
         carry_cmd = RobotCommandBuilder.arm_carry_command()
         self._command_client.robot_command(carry_cmd)
