@@ -148,16 +148,16 @@ def main():
                 robot.logger.info('Detect Fiducial And Pick Up Object Complete')
                 break
 
-            arm_manipulator.remove_payload_off_back()
+           # arm_manipulator.remove_payload_off_back()
 
-            arm_manipulator.place_payload_on_back()
+           # arm_manipulator.place_payload_on_back()
 
             
 
 
 
 
-            time.sleep(5)
+            time.sleep(3)
 
 
                 
@@ -166,13 +166,13 @@ def main():
             LOGGER.error('Failed to communicate with robot: %s', err)
             return False
         finally:
-            gripper_command = RobotCommandBuilder.claw_gripper_open_fraction_command(1.0)
+            gripper_command = RobotCommandBuilder.claw_gripper_open_fraction_command(0.0)
             command = RobotCommandBuilder.build_synchro_command(gripper_command)
             cmd_id = robot_command_client.robot_command(command)
             time.sleep(1)
             stow_cmd = RobotCommandBuilder.arm_stow_command()
             robot_command_client.robot_command(stow_cmd)
-            time.sleep(5)
+            time.sleep(3)
             robot.power_off(cut_immediately=False, timeout_sec=20)
             assert not robot.is_powered_on(), 'Robot power off failed.'
             robot.logger.info('Robot safely powered off.')
