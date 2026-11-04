@@ -44,8 +44,6 @@ LOGGER = logging.getLogger()
 MAX_ATTEMPTS = 100
 
 
-
-
 def main():
     """Command-line interface."""
 
