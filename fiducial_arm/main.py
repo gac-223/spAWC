@@ -148,9 +148,9 @@ def main():
                 robot.logger.info('Detect Fiducial And Pick Up Object Complete')
                 break
 
-           # arm_manipulator.remove_payload_off_back()
+            arm_manipulator.remove_payload_off_back()
 
-           # arm_manipulator.place_payload_on_back()
+            arm_manipulator.place_payload_on_back()
 
             
 
