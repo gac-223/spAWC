@@ -30,15 +30,29 @@ from bosdyn.client.robot_state import RobotStateClient
 from bosdyn.client.time_sync import TimeSyncError
 from bosdyn.util import duration_str, format_metric, secs_to_hms
 
+
+
 from dotenv import load_dotenv
 load_dotenv()
 
 LOGGER = logging.getLogger()
+LOGGER.setLevel(logging.DEBUG)
 
-VELOCITY_CMD_DURATION = 0.5  # seconds
+file_handler = logging.FileHandler('joint_states.log', mode='w')
+file_handler.setLevel(logging.INFO)
+
+formatter = logging.Formatter(fmt = '{asctime} - {name} - {levelname} - {message}',
+                                datefmt = "%Y-%m-%d %H:%M:%S",
+                                style='{')
+
+file_handler.setFormatter(formatter)
+LOGGER.addHandler(file_handler)
+
+VELOCITY_CMD_DURATION = 0.3  # seconds
 COMMAND_INPUT_RATE = 0.1
-VELOCITY_HAND_NORMALIZED = 0.5  # normalized hand velocity [0,1]
+VELOCITY_HAND_NORMALIZED = 0.3  # normalized hand velocity [0,1]
 VELOCITY_ANGULAR_HAND = 1.0  # rad/sec
+
 
 
 class ExitCheck(object):
@@ -97,6 +111,9 @@ class ArmWasdInterface(object):
 
     def __init__(self, robot):
         self._robot = robot
+
+        self.SNAPSHOT_COUNTER = 0
+
         # Create clients -- do not use them for communication yet.
         self._lease_client = robot.ensure_client(LeaseClient.default_service_name)
         try:
@@ -135,7 +152,8 @@ class ArmWasdInterface(object):
             ord('m'): self._toggle_gripper_closed,
             ord('y'): self._unstow,
             ord('h'): self._stow,
-            ord('x'): self._toggle_lease
+            ord('x'): self._toggle_lease,
+            ord('g'): self._log_joint_states
         }
         self._locked_messages = ['', '', '']  # string: displayed message for user
         self._estop_keepalive = None
@@ -204,6 +222,7 @@ class ArmWasdInterface(object):
 
             try:
                 while not self._exit_check.kill_now:
+
                     self._robot_state_task.update()
                     self._drive_draw(stdscr, self._lease_keepalive)
 
@@ -245,7 +264,7 @@ class ArmWasdInterface(object):
         stdscr.addstr(18, 0, '          [jl]: Z-axis rotation control             ')
         stdscr.addstr(19, 0, '          [nm]: Open/Close gripper                  ')
         stdscr.addstr(20, 0, '          [ESC]: Stop, [x]: Return/Acquire lease    ')
-        stdscr.addstr(21, 0, '')
+        stdscr.addstr(21, 0, '          [g]: Print current joint states to log')
 
         stdscr.refresh()
 
@@ -455,6 +474,28 @@ class ArmWasdInterface(object):
         if not state:
             return None
         return state.power_state.motor_power_state
+
+    def _joint_states(self):
+        state = self.robot_state
+        if not state:
+            return None
+        current_joint_states = {joint_state.name : joint_state.position.value for joint_state in state.kinematic_state.joint_states}
+
+        return current_joint_states
+
+    def _log_joint_states(self):
+        current_joint_states = self._joint_states()
+
+        if current_joint_states is None:
+            return None
+
+        self.SNAPSHOT_COUNTER += 1
+
+        LOGGER.info(f'\nSNAPSHOT - {self.SNAPSHOT_COUNTER}')
+
+        for joint_name in current_joint_states:
+            joint_state = current_joint_states[joint_name]
+            LOGGER.info(f'Joint - {joint_name} | State - {joint_state}')
 
     def _lease_str(self, lease_keep_alive):
         if lease_keep_alive is None:
