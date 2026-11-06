@@ -53,7 +53,7 @@ load_dotenv()
 
 
 LOGGER = logging.getLogger()
-MAX_ATTEMPTS = 100
+MAX_ATTEMPTS = 10
 
 
 
@@ -515,6 +515,28 @@ class GraphNavInterface(object):
 
             self._robot.logger.info('Detect Fiducial And Pick Up Object Complete')
             break
+
+        sorted_waypoints = graph_nav_util.sort_waypoints_chrono(self._current_graph)
+        destination_waypoint = sorted_waypoints[0][0]
+
+
+        nav_to_cmd_id = None
+        # Navigate to the destination waypoint.
+        is_finished = False
+        while not is_finished:
+            # Issue the navigation command about twice a second such that it is easy to terminate the
+            # navigation command (with estop or killing the program).
+            try:
+                nav_to_cmd_id = self._graph_nav_client.navigate_to(destination_waypoint, 1.0,
+                                                                   command_id=nav_to_cmd_id)
+            except ResponseError as e:
+                print(f'Error while navigating {e}')
+                break
+            time.sleep(.5)  # Sleep for half a second to allow for command execution.
+            # Poll the robot for feedback to determine if the navigation command is complete. Then sit
+            # the robot down once it is finished.
+            is_finished = self._check_success(nav_to_cmd_id)
+
 
         # Power off the robot if appropriate.
         if self._powered_on and not self._started_powered_on:

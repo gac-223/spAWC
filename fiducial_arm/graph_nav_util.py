@@ -121,6 +121,7 @@ def update_waypoints_and_edges(graph, localization_id, do_print=True):
     return name_to_id, edges
 
 
+
 def sort_waypoints_chrono(graph):
     """Sort waypoints by time created."""
     waypoint_to_timestamp = []
