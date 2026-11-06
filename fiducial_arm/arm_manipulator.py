@@ -57,6 +57,10 @@ class ArmManipulator():
 
         carry_cmd = RobotCommandBuilder.arm_carry_command()
         self._command_client.robot_command(carry_cmd)
+
+        stow_cmd = RobotCommandBuilder.arm_stow_command()
+        self.__command_client.robot_command(stow_cmd)
+
         time.sleep(3)
 
 
@@ -83,6 +87,7 @@ class ArmManipulator():
         carry_cmd = RobotCommandBuilder.arm_carry_command()
         self._command_client.robot_command(carry_cmd)
         time.sleep(3)
+
 
 
 
