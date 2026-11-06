@@ -537,6 +537,9 @@ class GraphNavInterface(object):
             # the robot down once it is finished.
             is_finished = self._check_success(nav_to_cmd_id)
 
+        self._arm_manipulator.remove_payload_off_back()
+        self._arm_manipulator.place_payload_on_back()
+
 
         # Power off the robot if appropriate.
         if self._powered_on and not self._started_powered_on:
