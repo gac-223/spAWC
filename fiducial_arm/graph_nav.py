@@ -623,6 +623,7 @@ class GraphNavInterface(object):
         status = self._graph_nav_client.navigation_feedback(command_id)
         if status.status == graph_nav_pb2.NavigationFeedbackResponse.STATUS_REACHED_GOAL:
             # Successfully completed the navigation commands!
+            print('Successfully Navigated to Waypoint')
             return True
         if status.status == graph_nav_pb2.NavigationFeedbackResponse.STATUS_LOST:
             print('Robot got lost when navigating the route, the robot will now sit down.')
