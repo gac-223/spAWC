@@ -21,7 +21,7 @@ from bosdyn.client.robot_command import RobotCommandBuilder
 # Use this length to make sure we're commanding the head of the robot
 # to a position instead of the center.
 BODY_LENGTH = 1.1
-OFFSET_DISTANCE = 0.25
+OFFSET_DISTANCE = 0.27
 
 class FiducialNavigator():
 

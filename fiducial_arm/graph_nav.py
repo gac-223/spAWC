@@ -53,7 +53,9 @@ load_dotenv()
 
 
 LOGGER = logging.getLogger()
-MAX_ATTEMPTS = 10
+MAX_ATTEMPTS = 5
+
+MAX_PATH_LOOPS = 5
 
 
 
@@ -134,7 +136,8 @@ class GraphNavInterface(object):
                 "When a value for z is not specified, we use the current z height.\n\t\t"
                 "When only yaw is specified, the quaternion is constructed from the yaw.\n\t\t"
                 "When yaw is not specified, an identity quaternion is used."),
-            '9': (self._clear_graph, "Clear the current graph.")
+            '9': (self._clear_graph, "Clear the current graph."),
+            'a': (self._run_command_loop, "Run continuous patrol, detect, and grasp loop.")
         }
 
         if self.use_gps:
@@ -458,6 +461,102 @@ class GraphNavInterface(object):
             # Sit the robot down + power off after the navigation command is complete.
             self.toggle_power(should_power_on=False)
 
+    def _run_detect_and_grab(self):
+        for num_attempts in range(MAX_ATTEMPTS):
+            time.sleep(0.5)
+
+            fiducial_rt_world = self._fiducial_detector.get_first_fiducial_and_position()
+            if fiducial_rt_world is None:
+                print(f'Attempt {num_attempts + 1}/{MAX_ATTEMPTS}: No fiducials found')
+                continue
+
+            if not self._fiducial_navigator.go_to_tag(fiducial_rt_world, 20):
+                print(f'Attempt {num_attempts + 1}/{MAX_ATTEMPTS}: Navigation to tag failed')
+                continue
+
+            fiducial_rt_world = self._fiducial_detector.get_first_fiducial_and_position()
+            if fiducial_rt_world is None:
+                print(f'Attempt {num_attempts + 1}/{MAX_ATTEMPTS}: Tag lost after approaching')
+                continue
+
+            if not self._arm_manipulator.pick_up_payload_place_on_back(fiducial_rt_world):
+                print(f'Attempt {num_attempts + 1}/{MAX_ATTEMPTS}: Grasp failed')
+                continue
+
+            self._robot.logger.info('Detect Fiducial And Pick Up Object Complete')
+            return True
+
+        return False
+
+    def _dump_payload(self):
+        self._arm_manipulator.dump_bucket()
+    
+    def _return_home(self):
+        sorted_waypoints = graph_nav_util.sort_waypoints_chrono(self._current_graph)
+        destination_waypoint = sorted_waypoints[0][0]
+
+
+        nav_to_cmd_id = None
+        # Navigate to the destination waypoint.
+        is_finished = False
+        while not is_finished:
+            # Issue the navigation command about twice a second such that it is easy to terminate the
+            # navigation command (with estop or killing the program).
+            try:
+                nav_to_cmd_id = self._graph_nav_client.navigate_to(destination_waypoint, 1.0,
+                                                                   command_id=nav_to_cmd_id)
+            except ResponseError as e:
+                print(f'Error while navigating {e}')
+                break
+            time.sleep(.5)  # Sleep for half a second to allow for command execution.
+            # Poll the robot for feedback to determine if the navigation command is complete. Then sit
+            # the robot down once it is finished.
+            is_finished = self._check_success(nav_to_cmd_id)
+
+    def _run_full_cycle(self, *args):
+        self._navigate_to(*args)
+        if self._run_detect_and_grab():
+            self._return_home()
+            self._dump_payload()
+            # # Power off the robot if appropriate.
+            # if self._powered_on and not self._started_powered_on:
+            #     # Sit the robot down + power off after the navigation command is complete.
+            #     self.toggle_power(should_power_on=False)
+
+            time.sleep(5)
+
+            return True
+
+        return False
+
+    def _run_command_loop(self, *args):
+        if self._current_graph is None:
+            print('No graph loaded in memory. Downloading current graph from robot...')
+            self._current_graph = self._graph_nav_client.download_graph()
+            if self._current_graph is None:
+                print('No graph found on robot. Please upload or record a map first.')
+                return
+            localization_id = self._graph_nav_client.get_localization_state().localization.waypoint_id
+            self._current_annotation_name_to_wp_id, self._current_edges = graph_nav_util.update_waypoints_and_edges(
+                self._current_graph, localization_id, do_print=False)
+
+        sorted_waypoints = graph_nav_util.sort_waypoints_chrono(self._current_graph)
+        if not sorted_waypoints:
+            print('Current graph has no waypoints.')
+            return
+
+        num_path_loops = 0
+        while num_path_loops < MAX_PATH_LOOPS:
+            num_path_loops += 1
+            print(f'Starting patrol loop {num_path_loops}/{MAX_PATH_LOOPS}')
+            for waypoint in sorted_waypoints:
+                destination_waypoint = waypoint[0]
+                self._run_full_cycle([destination_waypoint])
+
+                
+
+
+
     def _navigate_to(self, *args):
         """Navigate to a specific waypoint."""
         # Take the first argument as the destination waypoint.
@@ -492,59 +591,9 @@ class GraphNavInterface(object):
             # the robot down once it is finished.
             is_finished = self._check_success(nav_to_cmd_id)
 
-        for num_attempts in range(MAX_ATTEMPTS):
-            time.sleep(0.5)
-
-            fiducial_rt_world = self._fiducial_detector.get_first_fiducial_and_position()
-            if fiducial_rt_world is None:
-                print('No fiducials found')
-                continue
-
-            if not self._fiducial_navigator.go_to_tag(fiducial_rt_world, 20):
-                print('Navigation Failed')
-                continue
-
-            fiducial_rt_world = self._fiducial_detector.get_first_fiducial_and_position()
-            if fiducial_rt_world is None:
-                print('No fiducials found')
-                continue
-
-            if not self._arm_manipulator.pick_up_payload_place_on_back(fiducial_rt_world):
-                print('Grasp Failed')
-                continue
-
-            self._robot.logger.info('Detect Fiducial And Pick Up Object Complete')
-            break
-
-        sorted_waypoints = graph_nav_util.sort_waypoints_chrono(self._current_graph)
-        destination_waypoint = sorted_waypoints[0][0]
 
 
-        nav_to_cmd_id = None
-        # Navigate to the destination waypoint.
-        is_finished = False
-        while not is_finished:
-            # Issue the navigation command about twice a second such that it is easy to terminate the
-            # navigation command (with estop or killing the program).
-            try:
-                nav_to_cmd_id = self._graph_nav_client.navigate_to(destination_waypoint, 1.0,
-                                                                   command_id=nav_to_cmd_id)
-            except ResponseError as e:
-                print(f'Error while navigating {e}')
-                break
-            time.sleep(.5)  # Sleep for half a second to allow for command execution.
-            # Poll the robot for feedback to determine if the navigation command is complete. Then sit
-            # the robot down once it is finished.
-            is_finished = self._check_success(nav_to_cmd_id)
-
-        self._arm_manipulator.remove_payload_off_back()
-        self._arm_manipulator.place_payload_on_back()
-
-
-        # Power off the robot if appropriate.
-        if self._powered_on and not self._started_powered_on:
-            # Sit the robot down + power off after the navigation command is complete.
-            self.toggle_power(should_power_on=False)
+        
 
     def _navigate_route(self, *args):
         """Navigate through a specific route of waypoints."""
