@@ -493,7 +493,7 @@ class GraphNavInterface(object):
     
     def _return_home(self):
         sorted_waypoints = graph_nav_util.sort_waypoints_chrono(self._current_graph)
-        destination_waypoint = sorted_waypoints[0][0]
+        destination_waypoint = sorted_waypoints[-1][0]
 
 
         nav_to_cmd_id = None
