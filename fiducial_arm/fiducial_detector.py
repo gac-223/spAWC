@@ -9,7 +9,7 @@ from bosdyn.api import world_object_pb2
 from bosdyn.client.frame_helpers import VISION_FRAME_NAME, get_a_tform_b
 
 
-HOME_FIDUCIAL_ID = 3
+HOME_FIDUCIAL_ID = 2
 
 
 class FiducialDetector():
