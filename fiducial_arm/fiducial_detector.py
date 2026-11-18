@@ -51,5 +51,22 @@ class FiducialDetector():
         # Return none if no fiducials are found.
         return None
 
+    def get_home_fiducial(self):
+        """Get first fiducials that Spot detects with its perception system."""
+        # Get all fiducial objects (an object of a specific type).
+        request_fiducials = [world_object_pb2.WORLD_OBJECT_APRILTAG]
+        fiducial_objects = self._world_object_client.list_world_objects(
+            object_type=request_fiducials).world_objects
+
+        for i in range(len(fiducial_objects)):
+            if fiducial_objects[i].apriltag_properties.tag_id == HOME_FIDUCIAL_ID:
+                return fiducial_objects[i]
+        # Return none if no fiducials are found.
+        return None
+
+
     def get_first_fiducial_and_position(self):
         return self.get_fiducial_position(self.get_first_fiducial())
+
+    def get_home_fiducial_and_position(self):
+        return self.get_fiducial_position(self.get_home_fiducial())

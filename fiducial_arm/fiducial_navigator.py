@@ -51,12 +51,12 @@ class FiducialNavigator():
 
 
 
-    def go_to_tag(self, fiducial_rt_world, duration=10):
+    def go_to_tag(self, fiducial_rt_world, duration=10, side_align=False):
         """Use the position of the april tag in vision world frame and command the robot."""
         # Compute the go-to point (offset_distance + body_length/2) and the heading at
         # this point.
         self._current_tag_world_pose, self._angle_desired = self.offset_tag_pose(
-            fiducial_rt_world, self._tag_offset)
+            fiducial_rt_world, self._tag_offset, side_align)
 
         #Command the robot to go to the tag in vision frame
         mobility_params = self.set_mobility_params()
@@ -82,7 +82,7 @@ class FiducialNavigator():
         # we want the dog to be directly in front of the fiducial marker
         # ok, so we want the dog's y coordinate to be same as the fiducials y coordinate?
         # 
-    def offset_tag_pose(self, object_rt_world, dist_margin=1.0):
+    def offset_tag_pose(self, object_rt_world, dist_margin=1.0, side_align=False):
         """Offset the go-to location of the fiducial and compute the desired heading."""
 
         # ok so just get the angle of the fiducial
@@ -100,6 +100,8 @@ class FiducialNavigator():
 
         # get the unit vector that tells us the orientation of the direction within the vision frame
         heading = object_rt_world.rot.transform_point(0, 0, -1)
+        if side_align:
+            heading = object_rt_world.rot.transform_point(1, 0, -1)
         
         # getting the yaw/rotation about the z axis to orient the body
         heading = self.get_desired_angle(np.array(heading))

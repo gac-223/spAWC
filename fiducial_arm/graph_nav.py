@@ -489,7 +489,22 @@ class GraphNavInterface(object):
         return False
 
     def _dump_payload(self):
-        self._arm_manipulator.dump_bucket()
+        for num_attemps in range(MAX_ATTEMPTS):
+            fiducial_rt_world = self._fiducial_detector.get_home_fiducial_and_position()
+
+            if fiducial_rt_world is None:
+                print(f'Attempt {num_attempts + 1}/{MAX_ATTEMPTS}: No fiducials found')
+                continue
+
+            if not self._fiducial_navigator.go_to_tag(fiducial_rt_world, 20, True):
+                print(f'Attempt {num_attempts + 1}/{MAX_ATTEMPTS}: Navigation to tag failed')
+                continue
+
+
+            self._arm_manipulator.dump_bucket()
+            return True
+
+        return False
     
     def _return_home(self):
         sorted_waypoints = graph_nav_util.sort_waypoints_chrono(self._current_graph)
