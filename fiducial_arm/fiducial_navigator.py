@@ -101,8 +101,8 @@ class FiducialNavigator():
         # get the unit vector that tells us the orientation of the direction within the vision frame
         heading = object_rt_world.rot.transform_point(0, 0, -1)
         if side_align:
-            heading = object_rt_world.rot.transform_point(1, 0, -1)
-        
+            heading = object_rt_world.rot.transform_point(0, -1, 0)
+            
         # getting the yaw/rotation about the z axis to orient the body
         heading = self.get_desired_angle(np.array(heading))
         
