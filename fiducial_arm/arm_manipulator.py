@@ -57,6 +57,10 @@ class ArmManipulator():
 
         carry_cmd = RobotCommandBuilder.arm_carry_command()
         self._command_client.robot_command(carry_cmd)
+
+        stow_cmd = RobotCommandBuilder.arm_stow_command()
+        self._command_client.robot_command(stow_cmd)
+
         time.sleep(3)
 
 
@@ -84,9 +88,28 @@ class ArmManipulator():
         self._command_client.robot_command(carry_cmd)
         time.sleep(3)
 
+    def dump_bucket(self):
+        self.remove_payload_off_back()
 
+        blocking_stand(self._command_client, timeout_sec=10)
 
+        self.manipulate_arm_joints(sh0=-0.029, sh1=-1.16658, el0=0.668, el1=0.006859, wr0=1.819457, wr1=0.001255)
+        self.manipulate_arm_joints(sh0=1.1362, sh1=-0.89767, el0=0.58885, el1=0.00568, wr0=1.63, wr1=-0.011865)
+        self.manipulate_arm_joints(sh0=1.4107, sh1=-0.752258, el0=0.5797, el1=-1.123083, wr0=1.7225, wr1=0.051456)
+        self.manipulate_arm_joints(sh0=1.30518, sh1=-0.46068, el0=0.6066, el1=-2.46359, wr0=1.816825, wr1=0.029131)
+        self.manipulate_arm_joints(sh0=1.21696138381958, sh1=-0.4077315330505371, el0= 0.5806689262390137, el1=-2.78663969039917, wr0=1.8167519569396973, wr1=0.01522517204284668)
+        self.manipulate_arm_joints(sh0=1.0552222728729248, sh1=-0.8929783701896667, el0=0.5871243476867676, el1=0.20580077171325684, wr0=1.639385461807251, wr1=-0.032373905181884766)
+        self.manipulate_arm_joints(sh0=-0.06819725036621094, sh1=-0.8923072218894958, el0=0.5880990028381348, el1=0.2096724510192871, wr0=1.639704942703247, wr1=-0.038117170333862305)
 
+        self.place_payload_on_back()
+
+        self.set_gripper_open_fraction(0.0)
+
+        carry_cmd = RobotCommandBuilder.arm_carry_command()
+        self._command_client.robot_command(carry_cmd)
+
+        stow_cmd = RobotCommandBuilder.arm_stow_command()
+        self._command_client.robot_command(stow_cmd)
 
 
     def manipulate_arm_joints_force_gripper_down(self, sh0=None, sh1=None, el0=None, duration = 7):

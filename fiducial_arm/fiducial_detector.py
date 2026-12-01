@@ -9,6 +9,8 @@ from bosdyn.api import world_object_pb2
 from bosdyn.client.frame_helpers import VISION_FRAME_NAME, get_a_tform_b
 
 
+HOME_FIDUCIAL_ID = 2
+
 
 class FiducialDetector():
     "Detect a fiducial with Spot."
@@ -41,11 +43,30 @@ class FiducialDetector():
         request_fiducials = [world_object_pb2.WORLD_OBJECT_APRILTAG]
         fiducial_objects = self._world_object_client.list_world_objects(
             object_type=request_fiducials).world_objects
-        if len(fiducial_objects) > 0:
-            # Return the first detected fiducial.
-            return fiducial_objects[0]
+
+        for i in range(len(fiducial_objects)):
+            if fiducial_objects[i].apriltag_properties.tag_id == HOME_FIDUCIAL_ID:
+                continue
+            return fiducial_objects[i]
         # Return none if no fiducials are found.
         return None
 
+    def get_home_fiducial(self):
+        """Get first fiducials that Spot detects with its perception system."""
+        # Get all fiducial objects (an object of a specific type).
+        request_fiducials = [world_object_pb2.WORLD_OBJECT_APRILTAG]
+        fiducial_objects = self._world_object_client.list_world_objects(
+            object_type=request_fiducials).world_objects
+
+        for i in range(len(fiducial_objects)):
+            if fiducial_objects[i].apriltag_properties.tag_id == HOME_FIDUCIAL_ID:
+                return fiducial_objects[i]
+        # Return none if no fiducials are found.
+        return None
+
+
     def get_first_fiducial_and_position(self):
         return self.get_fiducial_position(self.get_first_fiducial())
+
+    def get_home_fiducial_and_position(self):
+        return self.get_fiducial_position(self.get_home_fiducial())
