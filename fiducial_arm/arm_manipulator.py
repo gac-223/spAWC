@@ -93,7 +93,6 @@ class ArmManipulator():
 
         blocking_stand(self._command_client, timeout_sec=10)
 
-        self.manipulate_arm_joints(sh0=-0.00975, sh1=-0.63, el0=0.87, el1=0.0005, wr0=1.1465, wr1=0.0158)
         self.manipulate_arm_joints(sh0=-0.029, sh1=-1.16658, el0=0.668, el1=0.006859, wr0=1.819457, wr1=0.001255)
         self.manipulate_arm_joints(sh0=1.1362, sh1=-0.89767, el0=0.58885, el1=0.00568, wr0=1.63, wr1=-0.011865)
         self.manipulate_arm_joints(sh0=1.4107, sh1=-0.752258, el0=0.5797, el1=-1.123083, wr0=1.7225, wr1=0.051456)
@@ -111,13 +110,6 @@ class ArmManipulator():
 
         stow_cmd = RobotCommandBuilder.arm_stow_command()
         self._command_client.robot_command(stow_cmd)
-
-
-
-
-
-
-
 
 
     def manipulate_arm_joints_force_gripper_down(self, sh0=None, sh1=None, el0=None, duration = 7):

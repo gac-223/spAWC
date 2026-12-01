@@ -489,7 +489,8 @@ class GraphNavInterface(object):
         return False
 
     def _dump_payload(self):
-        for num_attemps in range(MAX_ATTEMPTS):
+        for num_attempts in range(MAX_ATTEMPTS):
+            time.sleep(0.5)
             fiducial_rt_world = self._fiducial_detector.get_home_fiducial_and_position()
 
             if fiducial_rt_world is None:
@@ -568,6 +569,16 @@ class GraphNavInterface(object):
                 destination_waypoint = waypoint[0]
                 self._run_full_cycle([destination_waypoint])
 
+    def _run_command_loop_threaded(self, *args):
+        if self._current_graph is None:
+            print('No graph loaded in memory. Downloading current graph from robot...')
+            self._current_graph = self._graph_nav_client.download_graph()
+            if self._current_graph is None:
+                print('No graph found on robot. Please upload or record a map first.')
+                return
+            localization_id = self._graph_nav_client.get_localization_state().localization.waypoint_id
+            self._current_annotation_name_to_wp_id, self._current_edges = graph_nav_util.update_waypoints_and_edges(
+                self._current_graph, localization_id, do_print=False)
                 
 
 

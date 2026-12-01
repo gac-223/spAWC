@@ -21,7 +21,10 @@ from bosdyn.client.robot_command import RobotCommandBuilder
 # Use this length to make sure we're commanding the head of the robot
 # to a position instead of the center.
 BODY_LENGTH = 1.1
-OFFSET_DISTANCE = 0.27
+NOSE_OFFSET_DISTANCE = 0.27
+
+# offsets for side align
+SIDE_OFFSET_DISTANCE = 0.5
 
 class FiducialNavigator():
 
@@ -34,7 +37,7 @@ class FiducialNavigator():
         self._current_tag_world_pose = np.array([])
 
         # Stopping Distance (x,y) offset from the tag and angle offset from desired angle.
-        self._tag_offset = float(OFFSET_DISTANCE) + BODY_LENGTH / 2.0  # meters
+        self._tag_offset = float(NOSE_OFFSET_DISTANCE) + BODY_LENGTH / 2.0  # meters
 
         # Heading angle based on the camera source which detected the fiducial.
         self._angle_desired = None
@@ -85,6 +88,14 @@ class FiducialNavigator():
     def offset_tag_pose(self, object_rt_world, dist_margin=1.0, side_align=False):
         """Offset the go-to location of the fiducial and compute the desired heading."""
 
+
+        # if we want to side_align, we want to side_align on the left (spot points in y = -1 direction)
+            # z offset = dist_margin
+            # and then we want to be like 1/2 a meter back?
+
+        
+
+
         # ok so just get the angle of the fiducial
 
         # and then we can use polar coordinates to get the x, y with the angle
@@ -93,18 +104,19 @@ class FiducialNavigator():
         # this gives us the xyz point that is orthogonal to the fiducial marker
         desired_vector = object_rt_world.transform_point(0, 0, dist_margin)
 
+        # get the unit vector that tells us the orientation of the direction within the vision frame
+        heading = object_rt_world.rot.transform_point(0, 0, -1)
+        if side_align:
+            desired_vector = object_rt_world.transform_point(0, SIDE_OFFSET_DISTANCE, SIDE_OFFSET_DISTANCE)
+            heading = object_rt_world.rot.transform_point(0, -1, 0)
+        
+        # getting the yaw/rotation about the z axis to orient the body
+        heading = self.get_desired_angle(np.array(heading))
+
         goto_rt_world = np.array([
             desired_vector[0],
             desired_vector[1]
         ])
-
-        # get the unit vector that tells us the orientation of the direction within the vision frame
-        heading = object_rt_world.rot.transform_point(0, 0, -1)
-        if side_align:
-            heading = object_rt_world.rot.transform_point(0, -1, 0)
-            
-        # getting the yaw/rotation about the z axis to orient the body
-        heading = self.get_desired_angle(np.array(heading))
         
         return goto_rt_world, heading
 
