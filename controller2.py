@@ -9,15 +9,15 @@ import sys
 from evdev import InputDevice, ecodes
 
 ROBOT = "192.168.80.3"
-PROJECT = Path("/home/workshop/Desktop/SpAWC/spAWC/boston_dynamics_tutorials")
-HELLO = PROJECT / "hello_spot" / "hello_spot.py"
+PROJECT = Path("/home/workshop/Desktop/SpAWC/spAWC/")
+HELLO = PROJECT / "boston_dynamics_tutorials" / "hello_spot" / "hello_spot.py"
 ESTOP = PROJECT / "estop" / "estop_nogui.py"  # Set to your actual file.
 
 # Add the Boxput keyboard path here if the arrows use a second event device.
-DEVICES = ["/dev/input/event15"]
+DEVICES = ["/dev/input/event12"]
 LEFT = ecodes.KEY_LEFT
 RIGHT = ecodes.KEY_RIGHT
-MIDDLE = ecodes.BTN_MIDDLE  # Use the code that printed "Middle button pressed".
+MIDDLE = ecodes.KEY_SELECT  # Use the code that printed "Middle button pressed".
 
 SESSION = "spot-estop"
 TARGET = "=" + SESSION + ":"
