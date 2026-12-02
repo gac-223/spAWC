@@ -10,7 +10,7 @@ from evdev import InputDevice, ecodes
 
 ROBOT = "192.168.80.3"
 PROJECT = Path("/home/workshop/Desktop/SpAWC/spAWC/")
-WALK = "/autowalk/carrie.walk"
+WALK = PROJECT/ "autowalk" / "carrie.walk"
 ESTOP = PROJECT / "estop" / "estop_nogui.py"  # Set to your actual file.
 
 # Add the Boxput keyboard path here if the arrows use a second event device.
