@@ -1,0 +1,12 @@
+cd /home/workshop/Desktop/SpAWC/spAWC &&
+source .venv-test/bin/activate &&
+python3 controller4.py --print-service > /tmp/spot-controller.service &&
+systemd-analyze verify /tmp/spot-controller.service &&
+grep '^ExecStart=' /tmp/spot-controller.service
+
+sudo install -m 644 /tmp/spot-controller.service /etc/systemd/system/spot-controller.service &&
+sudo systemctl daemon-reload &&
+sudo systemctl enable spot-controller.service &&
+sudo systemctl restart spot-controller.service
+
+journalctl -u spot-controller.service -n 10 -f
