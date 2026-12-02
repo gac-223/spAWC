@@ -11,7 +11,7 @@ from evdev import InputDevice, ecodes
 
 ROBOT = "192.168.80.3"
 PROJECT = Path("/home/workshop/Desktop/SpAWC/spAWC/")
-GRAPH_NAV_DIR = None  # Optional absolute directory containing your graph_nav.py.
+GRAPH_NAV_DIR = PROJECT / "fiducial_arm"  # Optional absolute directory containing your graph_nav.py.
 WALK = Path("PROJECT/autowalk/carrie.walk")  # Or set the exact absolute map directory.
 ESTOP = PROJECT / "estop" / "estop_nogui.py"  # Set to your actual file.
 
