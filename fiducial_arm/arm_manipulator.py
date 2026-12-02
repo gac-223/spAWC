@@ -1,8 +1,10 @@
 import math
+import sys
 import time
 from bosdyn.api import (
     arm_command_pb2,
     geometry_pb2,
+    manipulation_api_pb2,
     robot_command_pb2,
     synchronized_command_pb2,
 )
@@ -21,18 +23,97 @@ from bosdyn.client.robot_command import (
 # a class to manipulate the arm to move with respect to the body's coordinate frame
 class ArmManipulator():
 
-    def __init__(self, robot, robot_command_client, robot_state_client):
+    def __init__(self, robot, robot_command_client, robot_state_client, object_detector=None, manipulation_api_client=None):
         self._robot = robot
         self._command_client = robot_command_client
         self._robot_state_client = robot_state_client
+        self._object_detector = object_detector
+        self._manipulation_api_client = manipulation_api_client
+
+    def pick_up_payload_computer_vision(self, obj, image, obj_rt_world):
+        center_x, center_y = self._object_detector.find_center_px(obj.image_properties.coordinates)
+        grasp = manipulation_api_pb2.PickObjectInImage(
+            pixel_xy=geometry_pb2.vec2(x=center_x, y=center_y),
+            transforms_snapshot_for_camera=image.shot.transforms_snapshot,
+            frame_name_image_sensor=image.shot.frame_name_image_sensor,
+            camera_model=image.source.pinhole
+        )
+
+        grasp.grasp_params.grasp_palm_to_fingertip = 0.6
+
+        # The axis on the gripper is the x-axis.
+        axis_on_gripper_ewrt_gripper = geometry_pb2.Vec3(x=1, y=0, z=0)
+    
+        # The axis in the vision frame is the negative z-axis
+        axis_to_align_with_ewrt_vision = geometry_pb2.Vec3(x=0, y=0, z=-1)
+    
+        # Add the vector constraint to our proto.
+        constraint = grasp.grasp_params.allowable_orientation.add()
+        constraint.vector_alignment_with_tolerance.axis_on_gripper_ewrt_gripper.CopyFrom(
+            axis_on_gripper_ewrt_gripper)
+        constraint.vector_alignment_with_tolerance.axis_to_align_with_ewrt_frame.CopyFrom(
+            axis_to_align_with_ewrt_vision)
+    
+        # We'll take anything within about 15 degrees for top-down or horizontal grasps.
+        constraint.vector_alignment_with_tolerance.threshold_radians = 0.25
+    
+        # Specify the frame we're using.
+        grasp.grasp_params.grasp_params_frame_name = VISION_FRAME_NAME
+
+        grasp_request = manipulation_api_pb2.ManipulationApiRequest(pick_object_in_image=grasp)
+
+        cmd_response = self._manipulation_api_client.manipulation_api_command(manipulation_api_request=grasp_request)
+
+        grasp_done = False
+        failed = False
+        time_start = time.time()
+        while not grasp_done:
+            feedback_request = manipulation_api_pb2.ManipulationApiFeedbackRequest(
+                manipulation_cmd_id=cmd_response.manipulation_cmd_id)
+
+            # Send a request for feedback
+            response = self._manipulation_api_client.manipulation_api_feedback_command(
+                manipulation_api_feedback_request=feedback_request)
+
+            current_state = response.current_state
+            current_time = time.time() - time_start
+            print('Current state ({time:.1f} sec): {state}'.format(
+                time=current_time,
+                state=manipulation_api_pb2.ManipulationFeedbackState.Name(
+                    current_state)),
+                    end='                \r')
+            sys.stdout.flush()
+
+            failed_states = [manipulation_api_pb2.MANIP_STATE_GRASP_FAILED,
+                                manipulation_api_pb2.MANIP_STATE_GRASP_PLANNING_NO_SOLUTION,
+                                manipulation_api_pb2.MANIP_STATE_GRASP_FAILED_TO_RAYCAST_INTO_MAP,
+                                manipulation_api_pb2.MANIP_STATE_GRASP_PLANNING_WAITING_DATA_AT_EDGE]
+
+            failed = current_state in failed_states
+            grasp_done = current_state == manipulation_api_pb2.MANIP_STATE_GRASP_SUCCEEDED or failed
+
+            time.sleep(0.1)
+
+        holding_object = not failed
+
+        # Move the arm to a carry position.
+        print('')
+        print('Grasp finished, search for a person...')
+        carry_cmd = RobotCommandBuilder.arm_carry_command()
+        self._command_client.robot_command(carry_cmd)
+
+        # Wait for the carry command to finish
+        time.sleep(0.75)
+
+        return holding_object
+
+
 
     def pick_up_payload_place_on_back(self, coordinates):
         if not self.pick_up_payload(coordinates):
             return False
         self.place_payload_on_back()
         return True
-
-
 
 
     def place_payload_on_back(self):
