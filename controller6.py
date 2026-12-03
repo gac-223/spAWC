@@ -21,12 +21,12 @@ WALK = Path("PROJECT/autowalk/carrie.walk")  # Or set the exact absolute map dir
 ESTOP = PROJECT / "estop" / "estop_nogui.py"  # Set to your actual file.
 
 # Add the Boxput keyboard path here if the arrows use a second event device.
-DEVICES = ["/dev/input/event12"]
+DEVICES = ["/dev/input/event8"]
 UP = ecodes.KEY_UP
 DOWN = ecodes.KEY_DOWN
 LEFT = ecodes.KEY_LEFT
 RIGHT = ecodes.KEY_RIGHT
-MIDDLE = ecodes.KEY_SELECT  # Use the code that printed "Middle button pressed".
+MIDDLE = {ecodes.KEY_SELECT, ecodes.BTN_LEFT}  # Use the code that printed "Middle button pressed".
 
 SESSION = "spot-estop"
 TARGET = "=" + SESSION + ":"
@@ -161,7 +161,7 @@ def run(selector):
                     released = True
                     stop_seen = False
                     print("Sent release request. Press MIDDLE separately.", flush=True)
-            elif MIDDLE in presses:
+            elif MIDDLE_CODES.intersection(presses):
                 if not released or "NOT_STOPPED" not in screen():
                     print("Waiting for release and NOT_STOPPED status.", flush=True)
                 elif motion is None or motion.poll() is not None:
