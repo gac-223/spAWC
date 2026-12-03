@@ -21,7 +21,7 @@ WALK = Path("PROJECT/autowalk/carrie.walk")  # Or set the exact absolute map dir
 ESTOP = PROJECT / "estop" / "estop_nogui.py"  # Set to your actual file.
 
 # Add the Boxput keyboard path here if the arrows use a second event device.
-DEVICES = ["/dev/input/event7"]
+DEVICES = ["/dev/input/event8"]
 UP = ecodes.KEY_UP
 DOWN = ecodes.KEY_DOWN
 LEFT = ecodes.KEY_LEFT

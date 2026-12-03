@@ -1,6 +1,6 @@
 cd /home/workshop/Desktop/SpAWC/spAWC &&
 source .venv-test/bin/activate &&
-python3 controller4.py --print-service > /tmp/spot-controller.service &&
+python3 controller5.py --print-service > /tmp/spot-controller.service &&
 systemd-analyze verify /tmp/spot-controller.service &&
 grep '^ExecStart=' /tmp/spot-controller.service
 
