@@ -57,12 +57,18 @@ MAX_ATTEMPTS = 5
 
 MAX_PATH_LOOPS = 5
 
+# Global walking speed constants (matching recorded GraphNav map edge limits).
+MAX_X_VEL = 0.464    # m/s
+MAX_Y_VEL = 0.165    # m/s
+MAX_ANG_VEL = 0.374  # rad/s
+
 
 
 class GraphNavInterface(object):
     """GraphNav service command line interface."""
 
-    def __init__(self, robot, upload_path, use_gps=False):
+    def __init__(self, robot, upload_path, use_gps=False, max_x_vel=MAX_X_VEL,
+                 max_y_vel=MAX_Y_VEL, max_ang_vel=MAX_ANG_VEL):
         self._robot = robot
         self.use_gps = use_gps
 
@@ -87,9 +93,27 @@ class GraphNavInterface(object):
         self._manipulation_api_client = self._robot.ensure_client(ManipulationApiClient.default_service_name)
 
         self._fiducial_detector = FiducialDetector(self._world_object_client)
-        self._fiducial_navigator = FiducialNavigator(self._robot_command_client, self._robot_state_client)
-        self._grasp_point = GraspPoint(self._robot, self._manipulation_api_client, self._robot_state_client, self._robot_command_client)
-        self._arm_manipulator = ArmManipulator(self._robot, self._robot_command_client, self._robot_state_client)
+        self._fiducial_navigator = FiducialNavigator(
+            self._robot_command_client, self._robot_state_client, max_x_vel, max_y_vel, max_ang_vel)
+        self._grasp_point = GraspPoint(
+            self._robot, self._manipulation_api_client, self._robot_state_client,
+            self._robot_command_client, max_x_vel, max_y_vel, max_ang_vel)
+        self._arm_manipulator = ArmManipulator(
+            self._robot, self._robot_command_client, self._robot_state_client,
+            max_x_vel, max_y_vel, max_ang_vel)
+
+        self._travel_params = graph_nav_pb2.TravelParams(
+            velocity_limit=geometry_pb2.SE2VelocityLimit(
+                max_vel=geometry_pb2.SE2Velocity(
+                    linear=geometry_pb2.Vec2(x=max_x_vel, y=max_y_vel),
+                    angular=max_ang_vel,
+                ),
+                min_vel=geometry_pb2.SE2Velocity(
+                    linear=geometry_pb2.Vec2(x=-max_x_vel, y=-max_y_vel),
+                    angular=-max_ang_vel,
+                ),
+            )
+        )
 
         # Boolean indicating the robot's power state.
         power_state = self._robot_state_client.get_robot_state().power_state
@@ -380,7 +404,8 @@ class GraphNavInterface(object):
             # navigation command (with estop or killing the program).
             try:
                 nav_to_cmd_id = self._graph_nav_client.navigate_to_anchor(
-                    seed_T_goal.to_proto(), 1.0, command_id=nav_to_cmd_id)
+                    seed_T_goal.to_proto(), 1.0, travel_params=self._travel_params,
+                    command_id=nav_to_cmd_id)
             except ResponseError as e:
                 print(f'Error while navigating {e}')
                 break
@@ -446,8 +471,8 @@ class GraphNavInterface(object):
             # navigation command (with estop or killing the program).
             try:
                 nav_to_cmd_id = self._graph_nav_client.navigate_to_anchor(
-                    SE3Pose.from_identity().to_proto(), 1.0, command_id=nav_to_cmd_id,
-                    gps_navigation_params=gps_params)
+                    SE3Pose.from_identity().to_proto(), 1.0, travel_params=self._travel_params,
+                    command_id=nav_to_cmd_id, gps_navigation_params=gps_params)
             except ResponseError as e:
                 print(f'Error while navigating {e}')
                 break
@@ -519,8 +544,9 @@ class GraphNavInterface(object):
             # Issue the navigation command about twice a second such that it is easy to terminate the
             # navigation command (with estop or killing the program).
             try:
-                nav_to_cmd_id = self._graph_nav_client.navigate_to(destination_waypoint, 1.0,
-                                                                   command_id=nav_to_cmd_id)
+                nav_to_cmd_id = self._graph_nav_client.navigate_to(
+                    destination_waypoint, 1.0, travel_params=self._travel_params,
+                    command_id=nav_to_cmd_id)
             except ResponseError as e:
                 print(f'Error while navigating {e}')
                 break
@@ -607,8 +633,9 @@ class GraphNavInterface(object):
             # Issue the navigation command about twice a second such that it is easy to terminate the
             # navigation command (with estop or killing the program).
             try:
-                nav_to_cmd_id = self._graph_nav_client.navigate_to(destination_waypoint, 1.0,
-                                                                   command_id=nav_to_cmd_id)
+                nav_to_cmd_id = self._graph_nav_client.navigate_to(
+                    destination_waypoint, 1.0, travel_params=self._travel_params,
+                    command_id=nav_to_cmd_id)
             except ResponseError as e:
                 print(f'Error while navigating {e}')
                 break
@@ -665,7 +692,7 @@ class GraphNavInterface(object):
                 # Issue the route command about twice a second such that it is easy to terminate the
                 # navigation command (with estop or killing the program).
                 nav_route_command_id = self._graph_nav_client.navigate_route(
-                    route, cmd_duration=1.0)
+                    route, cmd_duration=1.0, travel_params=self._travel_params)
                 time.sleep(.5)  # Sleep for half a second to allow for command execution.
                 # Poll the robot for feedback to determine if the route is complete. Then sit
                 # the robot down once it is finished.

@@ -1,6 +1,7 @@
 import math
 import time
 from bosdyn.api import geometry_pb2, manipulation_api_pb2
+from bosdyn.api.spot import robot_command_pb2 as spot_command_pb2
 from bosdyn.client.frame_helpers import (
     GRAV_ALIGNED_BODY_FRAME_NAME,
     HAND_FRAME_NAME,
@@ -15,12 +16,15 @@ from bosdyn.client.robot_command import (
 # all coordinate points are relative to the vision frame
 class GraspPoint():
 
-    def __init__(self, robot, manipulation_api_client, robot_state_client, command_client):
+    def __init__(self, robot, manipulation_api_client, robot_state_client, command_client, max_x_vel, max_y_vel, max_ang_vel):
 
         self._robot = robot
         self._manipulation_api_client = manipulation_api_client
         self._robot_state_client = robot_state_client
         self._command_client = command_client
+        self._max_x_vel = max_x_vel
+        self._max_y_vel = max_y_vel
+        self._max_ang_vel = max_ang_vel
 
     def pick_object(self, coordinates, duration=10):
         offset_coordinates = geometry_pb2.Vec3(x=coordinates.position.x, y=coordinates.position.y, z=coordinates.position.z + 0.06)
@@ -153,6 +157,20 @@ class GraspPoint():
 
         # Tell the robot's body to follow the arm
         follow_arm_command = RobotCommandBuilder.follow_arm_command()
+        follow_arm_command.synchronized_command.mobility_command.params.Pack(
+            spot_command_pb2.MobilityParams(
+                vel_limit=geometry_pb2.SE2VelocityLimit(
+                    max_vel=geometry_pb2.SE2Velocity(
+                        linear=geometry_pb2.Vec2(x=self._max_x_vel, y=self._max_y_vel),
+                        angular=self._max_ang_vel,
+                    ),
+                    min_vel=geometry_pb2.SE2Velocity(
+                        linear=geometry_pb2.Vec2(x=-self._max_x_vel, y=-self._max_y_vel),
+                        angular=-self._max_ang_vel,
+                    ),
+                )
+            )
+        )
 
         # Combine the arm and mobility commands into one synchronized command.
         command = RobotCommandBuilder.build_synchro_command(follow_arm_command, arm_command)

@@ -28,7 +28,7 @@ SIDE_OFFSET_DISTANCE = 0.5
 
 class FiducialNavigator():
 
-    def __init__(self, robot_command_client, robot_state_client):
+    def __init__(self, robot_command_client, robot_state_client, max_x_vel, max_y_vel, max_ang_vel):
 
         self._robot_command_client = robot_command_client
         self._robot_state_client = robot_state_client
@@ -43,9 +43,9 @@ class FiducialNavigator():
         self._angle_desired = None
 
         # Maximum speeds.
-        self._max_x_vel = 0.5
-        self._max_y_vel = 0.5
-        self._max_ang_vel = 1.0
+        self._max_x_vel = max_x_vel
+        self._max_y_vel = max_y_vel
+        self._max_ang_vel = max_ang_vel
 
         # Epsilon distance between robot and desired go-to point.
         self._x_eps = .05
@@ -160,8 +160,11 @@ class FiducialNavigator():
         
         body_control = self.set_default_body_control()
 
-        speed_limit = SE2VelocityLimit(max_vel=SE2Velocity(
-                linear=Vec2(x=self._max_x_vel, y=self._max_y_vel), angular=self._max_ang_vel))
+        speed_limit = SE2VelocityLimit(
+            max_vel=SE2Velocity(
+                linear=Vec2(x=self._max_x_vel, y=self._max_y_vel), angular=self._max_ang_vel),
+            min_vel=SE2Velocity(
+                linear=Vec2(x=-self._max_x_vel, y=-self._max_y_vel), angular=-self._max_ang_vel))
 
         mobility_params = spot_command_pb2.MobilityParams(
                     vel_limit=speed_limit, body_control=body_control,

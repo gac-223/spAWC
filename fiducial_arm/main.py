@@ -31,6 +31,7 @@ from fiducial_detector import FiducialDetector
 from fiducial_navigator import FiducialNavigator
 from grasp_point import GraspPoint
 from arm_manipulator import ArmManipulator
+from graph_nav import MAX_X_VEL, MAX_Y_VEL, MAX_ANG_VEL
 
 from dotenv import load_dotenv
 load_dotenv()
@@ -82,9 +83,14 @@ def main():
             robot_state_client = robot.ensure_client(RobotStateClient.default_service_name)
 
             fiducial_detector = FiducialDetector(world_object_client)
-            fiducial_navigator = FiducialNavigator(robot_command_client, robot_state_client)
-            grasp_point = GraspPoint(robot, manipulation_api_client, robot_state_client, robot_command_client)
-            arm_manipulator = ArmManipulator(robot, robot_command_client, robot_state_client)
+            fiducial_navigator = FiducialNavigator(
+                robot_command_client, robot_state_client, MAX_X_VEL, MAX_Y_VEL, MAX_ANG_VEL)
+            grasp_point = GraspPoint(
+                robot, manipulation_api_client, robot_state_client, robot_command_client,
+                MAX_X_VEL, MAX_Y_VEL, MAX_ANG_VEL)
+            arm_manipulator = ArmManipulator(
+                robot, robot_command_client, robot_state_client,
+                MAX_X_VEL, MAX_Y_VEL, MAX_ANG_VEL)
 
             time.sleep(.1)
 

@@ -6,6 +6,7 @@ from bosdyn.api import (
     robot_command_pb2,
     synchronized_command_pb2,
 )
+from bosdyn.api.spot import robot_command_pb2 as spot_command_pb2
 from bosdyn.client.frame_helpers import (
     GRAV_ALIGNED_BODY_FRAME_NAME,
     HAND_FRAME_NAME,
@@ -21,10 +22,13 @@ from bosdyn.client.robot_command import (
 # a class to manipulate the arm to move with respect to the body's coordinate frame
 class ArmManipulator():
 
-    def __init__(self, robot, robot_command_client, robot_state_client):
+    def __init__(self, robot, robot_command_client, robot_state_client, max_x_vel, max_y_vel, max_ang_vel):
         self._robot = robot
         self._command_client = robot_command_client
         self._robot_state_client = robot_state_client
+        self._max_x_vel = max_x_vel
+        self._max_y_vel = max_y_vel
+        self._max_ang_vel = max_ang_vel
 
     def pick_up_payload_place_on_back(self, coordinates):
         if not self.pick_up_payload(coordinates):
@@ -93,13 +97,13 @@ class ArmManipulator():
 
         blocking_stand(self._command_client, timeout_sec=10)
 
-        self.manipulate_arm_joints(sh0=-0.029, sh1=-1.16658, el0=0.668, el1=0.006859, wr0=1.819457, wr1=0.001255)
-        self.manipulate_arm_joints(sh0=1.1362, sh1=-0.89767, el0=0.58885, el1=0.00568, wr0=1.63, wr1=-0.011865)
-        self.manipulate_arm_joints(sh0=1.4107, sh1=-0.752258, el0=0.5797, el1=-1.123083, wr0=1.7225, wr1=0.051456)
-        self.manipulate_arm_joints(sh0=1.30518, sh1=-0.46068, el0=0.6066, el1=-2.46359, wr0=1.816825, wr1=0.029131)
-        self.manipulate_arm_joints(sh0=1.21696138381958, sh1=-0.4077315330505371, el0= 0.5806689262390137, el1=-2.78663969039917, wr0=1.8167519569396973, wr1=0.01522517204284668)
-        self.manipulate_arm_joints(sh0=1.0552222728729248, sh1=-0.8929783701896667, el0=0.5871243476867676, el1=0.20580077171325684, wr0=1.639385461807251, wr1=-0.032373905181884766)
-        self.manipulate_arm_joints(sh0=-0.06819725036621094, sh1=-0.8923072218894958, el0=0.5880990028381348, el1=0.2096724510192871, wr0=1.639704942703247, wr1=-0.038117170333862305)
+        self.manipulate_arm_joints(sh0=-0.029, sh1=-1.24, el0=0.74, el1=0.007, wr0=1.80, wr1=0.001)
+        self.manipulate_arm_joints(sh0=0.80, sh1=-1.08, el0=0.62, el1=-0.65, wr0=1.74, wr1=-0.01)
+        self.manipulate_arm_joints(sh0=1.15, sh1=-0.92, el0=0.60, el1=-1.75, wr0=1.76, wr1=0.04)
+        self.manipulate_arm_joints(sh0=1.28, sh1=-0.72, el0=0.65, el1=-2.50, wr0=1.80, wr1=0.03)
+        self.manipulate_arm_joints(sh0=1.22, sh1=-0.68, el0=0.65, el1=-2.785, wr0=1.80, wr1=0.02)
+        self.manipulate_arm_joints(sh0=1.05, sh1=-1.08, el0=0.62, el1=0.20, wr0=1.74, wr1=-0.03, duration=8)
+        self.manipulate_arm_joints(sh0=-0.068, sh1=-1.08, el0=0.62, el1=0.21, wr0=1.74, wr1=-0.03)
 
         self.place_payload_on_back()
 
@@ -232,6 +236,20 @@ class ArmManipulator():
 
         # Tell the robot's body to follow the arm
         follow_arm_command = RobotCommandBuilder.follow_arm_command()
+        follow_arm_command.synchronized_command.mobility_command.params.Pack(
+            spot_command_pb2.MobilityParams(
+                vel_limit=geometry_pb2.SE2VelocityLimit(
+                    max_vel=geometry_pb2.SE2Velocity(
+                        linear=geometry_pb2.Vec2(x=self._max_x_vel, y=self._max_y_vel),
+                        angular=self._max_ang_vel,
+                    ),
+                    min_vel=geometry_pb2.SE2Velocity(
+                        linear=geometry_pb2.Vec2(x=-self._max_x_vel, y=-self._max_y_vel),
+                        angular=-self._max_ang_vel,
+                    ),
+                )
+            )
+        )
 
         # Combine the arm and mobility commands into one synchronized command.
         command = RobotCommandBuilder.build_synchro_command(follow_arm_command, arm_command)
